@@ -61,3 +61,10 @@ Use Windows PowerShell 5.1 or PowerShell 7 (PowerShell 7 is needed only for the 
 HsJohnY designed and playtested the mod. OpenAI Codex generated most of the implementation, the UI drawing code and the text from that direction. The preview is an in-game screenshot.
 
 The mod code, documentation and original UI ornaments are available under the [MIT License](LICENSE). This is an unofficial fan project. The game and game content visible in screenshots belong to their respective owners. The archive includes no game files, mod loader or player saves.
+
+## Credits
+
+- **[HsJohnY](https://github.com/HsJohnY)** — Creator of the original [BellheartArena](https://github.com/HsJohnY/BellheartArena) mod (gameplay design, playtesting, and direction).
+- **bruh777x** — English translation fork (translated UI, boss roster, Wishwall text, build/test scripts, documentation, and English font/layout adjustments).
+
+All mod code, documentation, and original UI ornaments are licensed under the [MIT License](LICENSE).
