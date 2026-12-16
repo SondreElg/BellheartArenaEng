@@ -156,7 +156,7 @@ namespace BellheartArena
                     p.wokeLiftWeaver = false;
                     p.defeatedMossMother = true;
                 }),
-            new(2, "Forebrothers Signis & Gron", "Dock_09", 12, 11, "Dock Guard",
+            new(2, "Forebrothers Signis & Gron", "Dock_09", 36.5f, 9, "Dock Guard",
                 p =>
                 {
                     p.defeatedDockForemen = false;

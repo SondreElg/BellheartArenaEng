@@ -290,8 +290,9 @@ namespace BellheartArena
                 go.transform.position = home ? self.homePoint : self.duel.Point;
                 var t = go.AddComponent<TransitionPoint>();
                 t.isADoor = t.dontWalkOutOfDoor = t.nonHazardGate = true;
-                t.alwaysEnterRight = !home || self.facing;
-                t.alwaysEnterLeft = home && !self.facing;
+                bool faceLeft = !home && self.duel.Room == "Dock_09";
+                t.alwaysEnterRight = !home ? !faceLeft : self.facing;
+                t.alwaysEnterLeft = !home ? faceLeft : !self.facing;
                 self.gate = t;
             }
             __result = self.gate;
