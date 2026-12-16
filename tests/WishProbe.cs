@@ -11,7 +11,7 @@ namespace BellheartArena
 {
     internal sealed partial class Arena
     {
-        // 仅替换临时角色可见的委托列表，覆盖全空、六个位置均已占用的两种边界。
+        // Replace only the visible wish list on the temp profile to cover both empty-board and 6-slot full-board edge cases.
         static bool FillBoard(QuestBoardInteractable __instance, ref IReadOnlyCollection<QuestGroupBase> __result)
         {
             if (__instance.gameObject.scene.name != Home) return true;
@@ -71,7 +71,7 @@ namespace BellheartArena
             ScreenCapture.CaptureScreenshot(Application.consoleLogPath + "-paid.png");
             Report($"paid geo={p.geo} unlocked={Unlocked(GM.sceneData)} visible={board.Quests.Contains(wish)} retained={board.Quests.SequenceEqual(vanilla)} input={Hero.CanInput()}");
             GM.SaveLevelState();
-            // 只把临时角色的游戏格式数据写入测试目录，避免经过真实槽位或云存档入口。
+            // Write temp save bytes only to the test directory, avoiding real save slots or cloud sync endpoints.
             string path = Application.consoleLogPath + ".slot5";
             File.WriteAllBytes(path, GM.GetBytesForSaveData(new SaveGameData(p, GM.sceneData)));
             var restored = GameManager.BytesToData<SaveGameData>(File.ReadAllBytes(path));

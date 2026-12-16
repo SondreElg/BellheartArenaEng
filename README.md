@@ -1,108 +1,63 @@
-# 钟心试炼场 · Bellheart Arena 1.2.3
+﻿# Bellheart Arena 1.2.3
 
-[版本下载](https://github.com/HsJohnY/BellheartArena/releases) · [English guide](README.en.md) · [反馈问题](https://github.com/HsJohnY/BellheartArena/issues)
+[Releases](https://github.com/HsJohnY/BellheartArena/releases) · [Report an issue](https://github.com/HsJohnY/BellheartArena/issues)
 
-在钟心镇长椅旁重战《空洞骑士：丝之歌》的首领。可按原难度练习，也可以自由组合四把锁，用不同纹章收集通关印记。四锁同场获胜后，印记会镀金。
+Revisit a fight from the Bellhart bench in *Hollow Knight: Silksong*. Practice with your current crest, try different bindings, or earn a gilded mark by winning with all four at once.
 
-大厅收录 **54 场挑战**，其中本体 47 场，海湾 7 场，包含同一首领的不同遭遇、双人战和切磋。解锁后所有场次均可选择，**含后期剧透**。模组界面为简体中文。
+**The mod interface is translated into English.** Once unlocked, the list shows all 54 encounters, including rematches, duos, sparring partners and seven encounters from the Sea of Sorrow update. Expect late-game spoilers.
 
-![猎手纹章下，苔藓之母四锁同场获胜后的镀金印记](https://raw.githubusercontent.com/HsJohnY/BellheartArena/v1.2.0/docs/images/arena.png)
+![The arena showing a gilded four-binding victory against Moss Mother](https://raw.githubusercontent.com/HsJohnY/BellheartArena/v1.2.0/docs/images/arena.png)
 
-## 安装
+## Install
 
-在 Windows Steam 版 **1.1.33339** 与 **BepInEx 5.4.23.2 x64** 上验证。海湾场次依赖 Sea of Sorrow 更新内容。未验证其他游戏版本、系统或加载器。建议先备份存档和已有的试炼记录。
+Tested on Windows with the Steam build **1.1.33339** and **BepInEx 5.4.23.2 x64**. Other builds and platforms are untested. Back up your saves and any existing arena records first.
 
-1. 退出游戏。如果尚未安装 [BepInEx 5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.2)，将 `BepInEx_win_x64_5.4.23.2.zip` 解压到游戏可执行文件所在目录，运行一次游戏后退出。
-2. 打开 `BellheartArena-1.2.3.zip`，只将压缩包内的 `BepInEx` 文件夹合并到游戏根目录。GitHub 上标为 `Source code` 的压缩包供开发者使用。
-3. 确认游戏目录下有 `BepInEx/plugins/BellheartArena/BellheartArena.dll`，只保留一份插件。启动游戏，前往钟心镇。
+1. Close the game. If needed, extract [BepInEx_win_x64_5.4.23.2.zip](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.2) next to the game executable, run the game once, then exit.
+2. Open `BellheartArena-1.2.3.zip` and merge its `BepInEx` folder into the game directory.
+3. Check that the plugin is at `BepInEx/plugins/BellheartArena/BellheartArena.dll`. Keep a single copy of the DLL.
 
-更新时退出游戏并替换 DLL。卸载时移走上述 DLL 即可。卸载会保留试炼记录和已付费的解锁标记。
+To update or uninstall, exit the game and replace or remove that DLL. The unlock and arena records will remain.
 
-## 第一次进入
+## Start a rematch
 
-钟心镇恢复、愿望板可用后，从长椅向左走，在愿望板选中带钟印的「余响之约」。确认捐赠 **1 枚念珠**，再向右走回长椅旁。取消或念珠不足时不会扣费。启用无限念珠插件时，这笔费用仍会实际扣除。
+1. After restoring Bellhart, visit the Wishwall to the left of the bench. Choose the bell icon labelled **Pact of Echoes** and donate **one Rosary**. This saves the payment and unlocks the arena once per save, across all crests.
+2. Stand by the bench or sit down and press **F8** or **L3 + R3**. Close inventory and pause screens first. If you just sat down, the menu opens once the bench finishes saving.
+3. Select an opponent. Leave all four bindings off for a normal attempt or toggle any combination. Choose **Start Trial** to begin.
+4. After victory or defeat, the game fades back to the bench and reopens the same selection. Press **Enter** to retry. **F8** during a fight ends the attempt early. In the menu, press **Esc** to return to town.
 
-同一存档只需捐赠一次，所有纹章都能进入。1.1.0 已解锁的存档无需再付费。原有成绩保留，包括旧版骨钉锁成绩。付款后委托会从板上消失，不占用愿望日记，也不计入本体的愿望完成数。
-
-## 从长椅出发
-
-1. **坐在钟心镇长椅上或站在长椅旁，按 F8**，手柄同时按下左右摇杆。刚坐下时可以先按一次，待入座和存档结束自动打开。装备页或暂停页请先关闭。如果身上尚有扣丝的侵蚀效果，等它消退。
-2. 左上角显示当前纹章、已胜场数和四锁同胜场数。左侧选择对手，右侧查看印记、选择锁。目录打开时游戏暂停，在长椅上取消会保持坐姿。
-3. 保持四锁关闭即可按原难度挑战。也可以任选几把锁，再按 **Enter** 或点击「开始挑战」。坐着出发时角色自动起身。
-4. 胜利后观看首领收尾，按 **F8** 可提前结束演出。战败时播放记忆中的落败演出。画面淡出后回到长椅旁，自动淡入上次的目录，保留刚才的对手和锁。按 **Enter** 即可重试。战斗中按 **F8** 或同时按下左右摇杆中止，暂停时请先解除暂停。
-5. 要继续主线，按 **Esc**、**F8** 或点击「返回钟心镇」。在长椅换好纹章后，再次进入即可查看相应进度。
-
-| 操作 | 键鼠 | 手柄（Xbox 键名） |
+| Action | Keyboard and mouse | Controller (Xbox layout) |
 | --- | --- | --- |
-| 打开大厅、战中返回 | F8 | L3 + R3 |
-| 选对手 | ↑ ↓ 或点击 | 左摇杆或方向键上下 |
-| 翻页 | ← →、滚轮或翻页按钮 | 左摇杆或方向键左右 |
-| 生命锁、护符锁、灵魂锁、骨钉锁 | 1、2、3、4 或点击图标 | LB、LT、RT、RB |
-| 解除所有锁 | 0 或点击「解除全部」 | Y |
-| 开始挑战 | Enter 或点击「开始挑战」 | A |
-| 关闭大厅 | Esc / F8 | B |
+| Open the menu or end an attempt | F8 | L3 + R3 |
+| Choose a fight | Up / Down or click | D-pad or left stick up / down |
+| Turn the page | Left / Right or scroll | D-pad or left stick left / right |
+| Toggle bindings | 1 / 2 / 3 / 4 or click | LB / LT / RT / RB |
+| Clear bindings | 0 | Y |
+| Start | Enter | A |
+| Close the menu | Esc or F8 | B |
 
-## 四把锁
+## Bindings and marks
 
-四锁彼此独立，共 16 种组合，含不加锁的原难度。首领继续使用原版的攻击、受伤和阶段逻辑。
+| Key | Binding | Effect during the trial |
+| --- | --- | --- |
+| 1 | Health | Caps base health at five masks. |
+| 2 | Tools | Disables blue and yellow tools, including extra slots. Red tools and Silk Skills stay equipped. |
+| 3 | Silk | Caps Silk at nine, normally enough for one Bind. |
+| 4 | Needle | Uses the starting Needle with five base damage. Crest and move multipliers still apply. |
 
-| 锁 | 试炼中的变化 |
-| --- | --- |
-| 生命锁 | 基础生命上限为 **5 面具**。 |
-| 护符锁 | 封住蓝色和黄色被动工具，包含额外槽位。保留红色主动工具、丝技及其原有位置。 |
-| 灵魂锁 | 最多 **9 格丝**，常规情况下够进行一次丝缚治疗。丝轴扩容工具也无法越过上限。角色本身的特殊限制仍会生效。 |
-| 骨钉锁 | 试炼内使用未强化的初始针，基础针伤为 **5**。招式和纹章保留各自倍率，回镇恢复原强化等级。 |
+Win without bindings to light the central bell. A win with bindings lights the corresponding symbols. You can collect the four symbols over multiple runs. Only a victory with all four active in one fight gilds the mark.
 
-## 如何读印记
+The arena skips the opening enemy waves in supported fights. Mid-fight summons and phase changes remain. Some fights still require approaching the boss, striking a gong or interacting with an altar. See the [encounter list and validation notes](VALIDATION.md) for specific starting conditions and test coverage.
 
-- 目录每行右侧有一枚钟形初印和四个锁印。按原难度获胜，中央的钟形初印点亮。
-- 带锁获胜会一次点亮本场所有已开启的锁印。从左到右分别是生命、护符、中央初印、灵魂和骨钉。获得锁印无需先通过原难度。
-- 分几次点亮四个锁印可集齐银色标记。只有**同一场开齐四锁并获胜**才会镀金，出现日芒和缓慢明灭的光辉。
-- 失败或中止不记胜场，重复通关不会清除旧成绩。「已胜」统计至少通过一种组合的场次。
+## Saves and compatibility
 
-独立记录位于游戏目录下的 `BepInEx/config/BellheartArena.progress.json`，首次获胜时创建。记录按**存档槽位、纹章、首领场次**分开保存。猎手、远航者纹章的升级形态分别沿用各自原来的记录。删除游戏存档并复用同一个槽位时，原有试炼记录仍在。迁移、备份或清空试炼进度前请先退出游戏。移走该文件会重置所有槽位的试炼记录。
+The mod uses temporary player and scene data during a trial. It blocks normal saving, achievements and permanent death during the attempt and restores your previous state on return. Loot and story changes stay in the trial. Other mods can still modify gameplay or save files.
 
-## 直接挑战与战斗范围
+Arena progress is stored in `BepInEx/config/BellheartArena.progress.json` by save slot, crest and encounter. Reusing a slot can show the previous character's marks. Moving this file resets arena records for **all** slots. Close the game before managing it.
 
-- 大厨卢戈利、育母、伟大的格洛、鸦虫教父、袭镇的蓝血船长、海渊与堡垒的恐怖之爪会直接进入首领所在波次。大厨仍需跳起敲锣。
-- 卡梅莉塔接受挑战后直接入场。失缚怨魂跳过开场躯壳战，壳王卡汗从塔顶开始。首领自身的召唤、双人配合及转阶段敌人仍会出现。
-- 一些场地保留原版的靠近、挑战、演奏或祭坛交互。各场的特殊开场方式见 [逐场名单](VALIDATION.md)。
+## Building and credits
 
-## 对主线的影响
+Use Windows PowerShell 5.1 or PowerShell 7 (PowerShell 7 is needed only for the test scripts in `tests/`) and the .NET SDK (tested with 9.0.101) on Windows with the game and BepInEx 5 installed. Run `.\build.ps1` (or `.\build.ps1 -Install` / `.\build.ps1 -Package`) from the source directory. The script reads the Steam install location from the registry. Pass `-Game 'path to the game folder'` to override it.
 
-确认「余响之约」会按原版流程请求存档，一并保存念珠余额和钟心镇场景中的解锁标记。卸载后标记不会触发游戏事件。重开新档需要重新捐赠。
+HsJohnY designed and playtested the mod. OpenAI Codex generated most of the implementation, the UI drawing code and the text from that direction. The preview is an in-game screenshot.
 
-试炼使用临时角色数据和独立的场景记录。入场补满生命与丝，临时补齐场地需要的移动和演奏能力。蓝血、寄生、加速、丝针附魔及纹章连击等临时状态在试炼中清除，返回时恢复。为触发幽影和原初罪者重战，临时关闭对应的招式解锁标记。场景切换会中断进行中的动作。
-
-试炼期间拦截游戏存档、自动备份、成就和钢魂永久死亡流程。试炼获得的道具、货币和主线标记不会带回钟心镇。返回后恢复进入前的数据和操作。试炼中沾染的虚空或酸液侵蚀会在恢复原角色数据前解除，避免回镇后继续扣丝。其他插件仍可自行修改资源、伤害或写入文件。本插件不更改它们的配置。若大厅出现记录读写警告，请先检查独立进度文件和目录写入权限，避免丢失尚未落盘的成绩。
-
-## 从源码构建
-
-使用 Windows、PowerShell 7 和 .NET SDK（已验证 9.0.101）。本机需要安装上述游戏和 BepInEx，构建脚本默认从 Steam 的注册表项读取游戏目录。可用 `-Game` 手动指定路径。
-
-```powershell
-.\build.ps1
-.\build.ps1 -Package
-.\build.ps1 -Game 'D:\SteamLibrary\steamapps\common\Hollow Knight Silksong' -Install
-```
-
-默认编译至 `dist/BellheartArena.dll`。`-Package` 将正式版 DLL、文档和许可打包成 ZIP。`-Install` 会在游戏关闭时安装并校验 DLL。原创界面纹饰由 `art/Ornaments.cs` 绘制，已生成的透明纹理在 `assets`。如修改纹饰，先运行 `.\art\render.ps1`。构建时纹理会嵌入 DLL。
-
-| 文件 | 作用 |
-| --- | --- |
-| `src/Arena.cs` | 试炼进出、角色和场景隔离、受击及结算 |
-| `src/Ending.cs` | 追踪首领退场动作、播放试炼战败演出与回程淡出 |
-| `src/Roster.cs`、`src/Encounters.cs` | 场地、落点、原版战斗事件、前置波次和胜利判定 |
-| `src/Wish.cs` | 钟心镇愿望板委托、捐赠确认和解锁标记 |
-| `src/Bindings.cs` | 复用游戏的 `BossSequenceController.ChallengeBindings`，在试炼期间施加四锁 |
-| `src/Progress.cs` | 每场用 16 位存储各组合，临时文件写完后替换进度文件 |
-| `src/Hall.cs`、`src/HallView.cs` | 长椅交互、键鼠与手柄、列表、锁印和画面淡入 |
-| `tests/*.cs` | 仅测试构建编入的临时角色、模拟战斗和转场检查 |
-
-完整名单、实机检查方法与限制见 [验证记录](VALIDATION.md)。
-
-## 许可与署名
-
-HsJohnY 负责玩法设计、试玩和反馈，OpenAI Codex 根据这些要求生成了主要代码、UI 绘制程序和文案。预览图为游戏实机截图。
-
-本项目的代码、文档和原创界面纹饰采用 [MIT 许可](LICENSE)。本模组为非官方作品，游戏名称、游戏内容及截图中的原作素材归各自权利人所有。场景、敌人和音乐由玩家本机游戏提供。发布包不含游戏文件、加载器或个人进度。
+The mod code, documentation and original UI ornaments are available under the [MIT License](LICENSE). This is an unofficial fan project. The game and game content visible in screenshots belong to their respective owners. The archive includes no game files, mod loader or player saves.

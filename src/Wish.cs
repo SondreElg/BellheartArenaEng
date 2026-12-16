@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace BellheartArena
 {
-    // 只挂在钟心镇愿望板上。没有日记条目、交付脚本或原版愿望计数。
+    // Shown only on the Bellhart Wishwall; has no journal entry, delivery script, or vanilla wish counter.
     internal sealed class TrialWish : FullQuestBase
     {
         internal QuestType Kind;
@@ -20,9 +20,9 @@ namespace BellheartArena
         protected override void OnEnable() { }
         protected override void OnDisable() { }
         public override string GetDescription(ReadSource source) =>
-            "献上一枚念珠，让旧日强敌在钟声中重现。\n\n" +
-            "在镇中长椅歇脚时，按 F8 或同时按下左右摇杆，进入试炼场。\n\n" +
-            "—— GPT-6.3 Astra";
+            "Offer a single Rosary to summon echoes of foes past in the toll of the bell.\n\n" +
+            "While resting at or standing by the Bellhart bench, press F8 (or L3 + R3 on controller) to enter the Arena.\n\n" +
+            "— GPT-6.3 Astra";
     }
 
     internal sealed partial class Arena
@@ -39,7 +39,7 @@ namespace BellheartArena
             Value = true
         });
 
-        // 复用捐赠愿望的念珠图标、计数器和确认窗口。自绘钟印沿用愿望图标的世界尺寸。
+        // Reuse a donation wish's rosary icon, counter, and confirmation dialog; custom bell icon matches its world bounds.
         TrialWish CreateWish()
         {
             var donation = QuestManager.GetAllQuests().OfType<FullQuestBase>()
@@ -62,25 +62,25 @@ namespace BellheartArena
             AccessTools.Field(typeof(FullQuestBase), "descCounterType").SetValue(item, FullQuestBase.DescCounterTypes.None);
             AccessTools.Field(typeof(FullQuestBase), "listCounterType").SetValue(item, FullQuestBase.ListCounterTypes.None);
             AccessTools.Field(typeof(FullQuestBase), "rewardIconType").SetValue(item, FullQuestBase.IconTypes.None);
-            // 这些原本由 Unity 反序列化的可选值，在运行时创建的愿望中需要手动初始化。
+            // Optional values normally deserialized by Unity must be initialized manually on runtime-created wishes.
             foreach (string field in new[] { "overrideFontSize", "overrideParagraphSpacing", "overrideParagraphSpacingShort" })
                 AccessTools.Field(typeof(FullQuestBase), field).SetValue(item, new OverrideFloat());
             return item;
         }
 
-        // 在原版筛选、缓存完成后追加，保留原任务的顺序和可见性。
+        // Append after vanilla filtering and caching so original quest ordering and visibility stay intact.
         static void OfferWish(QuestBoardInteractable __instance, FullQuestBase ___donateQuest, ref IReadOnlyCollection<QuestGroupBase> __result)
         {
             if (__instance.gameObject.scene.name != Home || Unlocked(GM.sceneData) || ___donateQuest is TrialWish) return;
             var sheets = (Dictionary<string, Dictionary<string, string>>)AccessTools.Field(typeof(TeamCherry.Localization.Language), "_currentEntrySheets").GetValue(null);
-            if (!sheets.ContainsKey(Id)) sheets[Id] = new Dictionary<string, string> { ["Title"] = "余响之约", ["Type"] = "试炼" };
+            if (!sheets.ContainsKey(Id)) sheets[Id] = new Dictionary<string, string> { ["Title"] = "Pact of Echoes", ["Type"] = "Trial" };
             if (!self.wish) self.wish = self.CreateWish();
             var list = __result.ToList();
             list.Add(self.wish);
             __result = list;
         }
 
-        // 原版愿望板至多三行。第七项出现时只重排这四行，避免选框压到下方的按钮提示。
+        // Vanilla Wishwall supports at most 3 rows; when a 7th item appears, compress all 4 rows so selection never overlaps footer prompts.
         static void FitWish(List<InventoryItemGrid.GridSection> newCollections)
         {
             if (newCollections.Count != 1) return;
@@ -95,14 +95,14 @@ namespace BellheartArena
             }
         }
 
-        // 原版在确认并收起愿望板之后才开始交付。截取我们自己的捐赠，让原版照常恢复交互。
+        // Vanilla settles the donation after confirming and closing the board. Intercept our wish so vanilla restores interaction normally.
         static void SettleWish(ref FullQuestBase ___donateQuest, QuestItemBoard ___questBoard)
         {
             if (!(___donateQuest is TrialWish item)) return;
             ___donateQuest = null;
             ___questBoard.HideCurrencyCounters(item);
             if (!item.CanComplete || Unlocked(GM.sceneData)) return;
-            // 仅此笔费用直接扣取。无限念珠插件可能跳过通用 TakeGeo 处理。
+            // Deduct this fee directly; infinite-rosary mods may bypass the generic TakeGeo handler.
             CurrencyCounter.RefreshStartCount(CurrencyType.Money);
             GM.playerData.geo--;
             Unlock(GM.sceneData);

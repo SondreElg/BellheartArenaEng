@@ -11,7 +11,7 @@ namespace BellheartArena
 {
     internal sealed partial class Arena
     {
-        // 让原版处理按键、耗丝和治疗，不直接写入血量或派发治疗事件。
+        // Let vanilla handle input, silk cost, and healing rather than directly writing HP or firing heal events.
         static bool bindHeld;
         static bool PressBind(PlayerAction __instance, ulong __0, float __1)
         {
@@ -41,7 +41,7 @@ namespace BellheartArena
             new Harmony(Id).Patch(AccessTools.Method(typeof(PlayerAction), "Update"),
                 prefix: new HarmonyMethod(typeof(Arena), nameof(PressBind)));
             deadline = Time.realtimeSinceStartup + 160;
-            index = 2; // 深坞入口处不会引来蕾丝，方便固定受伤量。
+            index = 2; // Deep Docks entry does not immediately pull Lace, making damage testing predictable.
             int homeHp = p.health, homeSilk = p.silk;
             var modes = new[] { Binding.None, Binding.None, Binding.Shell, AllLocks, Binding.None };
             for (int i = 0; i < modes.Length; i++)
@@ -74,12 +74,12 @@ namespace BellheartArena
                     yield return new WaitForSecondsRealtime(.25f);
                 }
                 if (i == 3) Hero.TakeHealth(10);
-                else End("已中止");
+                else End("Aborted");
                 while (phase != Phase.Outside) yield return null;
                 yield return new WaitForSecondsRealtime(.7f);
-                if (!menu || result != (i == 3 ? "挑战失败" : "已中止")) Report($"recovery failed return {i} {result}");
+                if (!menu || result != (i == 3 ? "Defeat" : "Aborted")) Report($"recovery failed return {i} {result}");
                 CheckMasks("menu" + i, homeHp, 9, homeSilk);
-                if (i is 1 or 3) continue; // 从暂停的结果目录直接重试。
+                if (i is 1 or 3) continue; // Retry directly from the paused post-trial menu.
                 CloseMenu();
                 yield return new WaitForSecondsRealtime(1f);
                 CheckMasks("home" + i, homeHp, 9, homeSilk);

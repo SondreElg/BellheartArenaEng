@@ -13,8 +13,8 @@ namespace BellheartArena
         static readonly Color Mist = new Color(.69f, .77f, .80f);
         static readonly Color Hollow = new Color(.65f, .75f, .78f, .31f);
         static readonly Color Bright = new Color(1f, .95f, .78f);
-        static readonly string[] Acts = { "", "第一幕", "第二幕", "第三幕", "海湾" };
-        static readonly string[] Names = { "生命锁", "护符锁", "灵魂锁", "骨钉锁" };
+        static readonly string[] Acts = { "", "Act I", "Act II", "Act III", "Bay" };
+        static readonly string[] Names = { "Health", "Tools", "Silk", "Needle" };
         static readonly string[] PadKeys = { "LB", "LT", "RT", "RB" };
         static readonly string[] Symbols = { "life", "charm", "silk", "needle" };
         readonly Dictionary<string, Texture2D> art = new Dictionary<string, Texture2D>();
@@ -29,8 +29,8 @@ namespace BellheartArena
                 return count;
             }
         }
-        string Difficulty => bindings == Binding.None ? "原难度" : bindings == AllLocks ? "四锁全开" : LockCount + " 锁";
-        static string ReturnKey => PadMode ? "双摇杆按下" : "F8";
+        string Difficulty => bindings == Binding.None ? "Normal" : bindings == AllLocks ? "All 4 Locks" : LockCount + (LockCount == 1 ? " Lock" : " Locks");
+        static string ReturnKey => PadMode ? "L3 + R3" : "F8";
         static Color Fade(Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);
 
         void PrepareMenu()
@@ -94,7 +94,7 @@ namespace BellheartArena
             return Press(rect);
         }
 
-        // 中央的钟形初印与左右四枚锁印分别点亮。金色日芒只表示四锁同场胜利。
+        // Central bell mark and four outer binding seals light independently; the golden sunbeams only appear for an all-4-bindings win.
         void DrawMedal(float x, float y, float size, Medal m)
         {
             Color ink = m.Gilded ? Gold : Pearl;
@@ -126,13 +126,14 @@ namespace BellheartArena
             GUI.depth = depth;
         }
 
-        // 用 IMGUI 创建字体图集时的参数验证系统字体。加载失败时 Unity 可能重绘上一条文本。
+        // Validate system fonts with TextCore parameters before building the IMGUI atlas; load failures can make Unity redraw stale text.
         static Font FindFont(int size, params string[] families)
         {
             foreach (string family in families)
             {
                 if (FontEngine.LoadFontFace(family, "Regular", 90) != FontEngineError.Success ||
-                    !FontEngine.TryGetGlyphIndex('胜', out _)) continue;
+                    !FontEngine.TryGetGlyphIndex('A', out _) ||
+                    !FontEngine.TryGetGlyphIndex('·', out _)) continue;
                 var font = Font.CreateDynamicFontFromOSFont(family, size);
                 font.hideFlags = HideFlags.HideAndDontSave;
                 return font;
@@ -144,8 +145,8 @@ namespace BellheartArena
         {
             if (type == null)
             {
-                var titleFont = FindFont(24, "SimSun");
-                var bodyFont = FindFont(18, "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "Source Han Sans SC");
+                var titleFont = FindFont(24, "Trajan Pro", "Cinzel", "Palatino Linotype", "Georgia", "Constantia", "Times New Roman", "Liberation Serif", "DejaVu Serif", "Noto Serif");
+                var bodyFont = FindFont(18, "Segoe UI", "Calibri", "Noto Sans", "Arial", "Liberation Sans", "DejaVu Sans");
                 type = new GUIStyle(GUI.skin.label) { font = bodyFont ?? titleFont, wordWrap = false, richText = false, padding = new RectOffset() };
                 heading = new GUIStyle(type) { font = titleFont ?? bodyFont };
             }
@@ -177,24 +178,25 @@ namespace BellheartArena
             {
                 var box = new Rect(width / 2 - 240, height - 115, 480, 78);
                 Paint("plaque", box, Color.white);
-                Text(box, guidance ?? ReturnKey + "     进入钟心试炼场", 20, Pearl, true);
+                Text(box, guidance ?? ReturnKey + "     Enter Bellheart Arena", guidance != null ? 18 : 20, Pearl, true);
                 return;
             }
             var p = GM.playerData;
             float x = width - 311;
             Paint("plaque", new Rect(x, 9, 304, 103), Color.white);
-            Text(new Rect(x, 21, 304, 26), result ?? duel.Name, 17, Bright, true);
-            Text(new Rect(x, 46, 304, 23), $"生命 {p.health + p.healthBlue} / {p.CurrentMaxHealth}      丝 {p.silk} / {p.CurrentSilkMax}", 15, Pearl);
-            Text(new Rect(x, 70, 304, 25), $"{Difficulty}  ·  受击 {hits}  ·  {ReturnKey} 返回", 14, Mist);
+            string headingText = result ?? duel.Name;
+            Text(new Rect(x, 21, 304, 26), headingText, headingText.Length > 24 ? 15 : 17, Bright, true);
+            Text(new Rect(x, 46, 304, 23), $"HP {p.health + p.healthBlue} / {p.CurrentMaxHealth}      Silk {p.silk} / {p.CurrentSilkMax}", 15, Pearl);
+            Text(new Rect(x, 70, 304, 25), $"{Difficulty}  ·  Hits {hits}  ·  {ReturnKey} Exit", 13, Mist);
         }
 
         void DrawHall()
         {
             Paint("hall", new Rect(0, 0, 1180, 660), Color.white);
-            Text(new Rect(426, 26, 328, 62), "钟 心 试 炼 场", 34, Bright, true);
-            Text(new Rect(58, 27, 269, 35), crestTitle, 21, Bright, true);
-            Text(new Rect(58, 61, 269, 24), $"已胜 {Wins} / {medals.Length}     四锁 {gildedWins}", 14, Mist);
-            if (Link(new Rect(914, 35, 218, 47), (PadMode ? "B" : "Esc") + "     返回", 18))
+            Text(new Rect(426, 26, 328, 62), "Bellheart Arena", 30, Bright, true);
+            Text(new Rect(58, 27, 269, 35), crestTitle, crestTitle.Length > 18 ? 18 : 20, Bright, true);
+            Text(new Rect(58, 61, 269, 24), $"Wins {Wins} / {medals.Length}     All 4: {gildedWins}", 14, Mist);
+            if (Link(new Rect(914, 35, 218, 47), (PadMode ? "B" : "Esc") + "     Close", 18))
             {
                 CloseMenu();
                 return;
@@ -209,12 +211,12 @@ namespace BellheartArena
                 if (Press(row)) index = i;
                 bool selected = index == i;
                 if (selected || Over(row)) Paint("row", row, selected ? Color.white : Fade(Mist, .37f));
-                Text(new Rect(67, row.y, 66, 47), Acts[d.Act], 14, selected ? Bright : Mist);
-                Text(new Rect(149, row.y, 282, 47), d.Name, 19, selected ? Bright : Pearl, true, TextAnchor.MiddleLeft);
+                Text(new Rect(62, row.y, 62, 47), Acts[d.Act], 14, selected ? Bright : Mist);
+                Text(new Rect(132, row.y, 308, 47), d.Name, d.Name.Length > 24 ? 15 : 17, selected ? Bright : Pearl, true, TextAnchor.MiddleLeft);
                 DrawMedal(516, row.center.y, 32, medals[i]);
             }
-            if (Link(new Rect(63, 545, 137, 46), "上一页")) Page(-1);
-            if (Link(new Rect(453, 545, 137, 46), "下一页")) Page(1);
+            if (Link(new Rect(63, 545, 137, 46), "Prev Page")) Page(-1);
+            if (Link(new Rect(453, 545, 137, 46), "Next Page")) Page(1);
             Text(new Rect(207, 545, 239, 46), $"{page + 1}    /    {(Duel.All.Length + Rows - 1) / Rows}", 19, Bright, true);
             DrawChoice();
             if (saveWarning != null)
@@ -228,7 +230,7 @@ namespace BellheartArena
             const int x = 643, w = 498, cx = x + w / 2;
             var selected = Duel.All[index];
             var record = medals[index];
-            Text(new Rect(x, 124, w, 51), selected.Name, 27, Pearl, true);
+            Text(new Rect(x, 124, w, 51), selected.Name, selected.Name.Length > 26 ? 23 : 27, Pearl, true);
             DrawMedal(cx, 225, 74, record);
             for (int k = 0; k < 4; k++)
             {
@@ -240,24 +242,24 @@ namespace BellheartArena
                 Paint(active ? "bound" : "lock", card, over || active ? Color.white : Fade(Pearl, .83f));
                 Color ink = active ? Bright : over ? Pearl : Mist;
                 Icon(Symbols[k], card.center.x, card.y + 42, 44, ink);
-                Text(new Rect(left, card.y + 70, 103, 27), Names[k], 18, ink, true);
+                Text(new Rect(left, card.y + 70, 103, 27), Names[k], 16, ink, true);
                 Text(new Rect(left, card.y + 94, 103, 23), PadMode ? PadKeys[k] : (k + 1).ToString(), 15, ink);
                 string detail = k switch
                 {
-                    0 => "5 面具",
-                    1 => "封蓝黄工具",
-                    2 => "9 格丝",
-                    _ => "针伤 5"
+                    0 => "5 Masks",
+                    1 => "No Blue/Yellow",
+                    2 => "9 Silk",
+                    _ => "5 Needle Dmg"
                 };
-                Text(new Rect(left - 7, 426, 117, 29), detail, 14, active ? Bright : Mist);
+                Text(new Rect(left - 7, 426, 117, 29), detail, 13, active ? Bright : Mist);
                 if (Press(card)) bindings ^= Locks[k];
             }
             var reset = new Rect(cx - 104, 464, 208, 36);
-            if (bindings == Binding.None) Text(reset, "原难度", 17, Pearl, true);
-            else if (Link(reset, $"{(PadMode ? "Y" : "0")}   解除全部")) bindings = Binding.None;
+            if (bindings == Binding.None) Text(reset, "Normal Difficulty", 16, Pearl, true);
+            else if (Link(reset, $"{(PadMode ? "Y" : "0")}   Clear All")) bindings = Binding.None;
             var start = new Rect(cx - 222, 512, 444, 62);
             Paint("sash", start, Over(start) ? Color.white : Fade(Pearl, .93f));
-            Text(start, "开始挑战     " + (PadMode ? "A" : "Enter"), 22, Bright, true);
+            Text(start, "Start Trial     " + (PadMode ? "A" : "Enter"), 21, Bright, true);
             if (Press(start)) Challenge();
         }
 

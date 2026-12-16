@@ -21,11 +21,11 @@ namespace BellheartArena
                 p.maxHealth = Math.Min(p.maxHealth, 5);
             }
             if (Bound(Binding.Soul)) p.silkMax = Math.Min(p.silkMax, 9);
-            // 基础针伤和部分首领的受伤倍率都读强化等级。只在临时角色上恢复到初始针。
+            // Both base needle damage and some bosses' damage multipliers read nailUpgrades. Reset only on the trial copy.
             if (Bound(Binding.Nail)) p.nailUpgrades = 0;
             if (!Bound(Binding.Charms)) return;
 
-            // 只改试炼副本，包括额外插槽。保留主动工具与丝技及原本的槽位顺序。
+            // Modify only the trial copy, including extra slots. Keep red tools, Silk Skills, and their slot positions intact.
             var slots = p.ToolEquips.GetData(p.CurrentCrestID).Slots;
             if (slots != null)
                 for (int i = 0; i < slots.Count; i++) slots[i] = WithoutPassive(slots[i]);
@@ -42,15 +42,15 @@ namespace BellheartArena
             return slot;
         }
 
-        // 丝轴扩容工具会在基础值之上加丝，最终上限也须限制。
+        // Spool Extender adds silk on top of the base value, so clamp the final capacity too.
         static void SilkCapacity(PlayerData __instance, ref int __result)
         {
             if (self && self.trialActive && self.Bound(Binding.Soul) && __instance == GM.playerData)
                 __result = Math.Min(__result, 9);
         }
 
-        // AlwaysCompass 等插件可在没有装备栏位时强制返回已装备。
-        // 只对试炼中已开启的护符锁覆盖这两种读取方式，不改其他插件的设置。
+        // Mods like AlwaysCompass can force IsEquipped true without an equipped slot.
+        // Override both getters while the Tools binding is active in a trial without changing other mods' configs.
         static void CheckPassive(ToolItem __instance, ref bool __result)
         {
             if (__result && self && self.trialActive && self.Bound(Binding.Charms) && __instance &&

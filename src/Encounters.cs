@@ -6,7 +6,7 @@ namespace BellheartArena
 {
     internal sealed partial class Arena
     {
-        // 灰沼的两个遭遇共用场景。原版还会检查来路和旅团位置。
+        // Greymoor hosts two encounters in the same scene; vanilla also checks entry direction and caravan state.
         static bool ChooseGreymoor(string ___sceneNameToLoad, ref bool ___loadAlt, ref bool __result)
         {
             if (!self || self.phase != Phase.Entering || self.duel.Room != "Greymoor_08") return true;
@@ -20,8 +20,8 @@ namespace BellheartArena
             ___loadAlt = false;
             return false;
         }
-        // 只改当前加载的试炼实例。先按首领对象定位波次，保留这一波原有的门、
-        // 镜头和出场逻辑，跳过前置小怪，不伪造击杀或推进任务。
+        // Modify only the loaded trial instance. Locate the wave containing the boss to keep its doors, camera,
+        // and intro intact while skipping earlier waves without faking kills or advancing quests.
         static void BossWave(BattleScene __instance)
         {
             if (!self || self.phase != Phase.Entering || __instance.waves.Count < 2) return;
@@ -44,7 +44,7 @@ namespace BellheartArena
         }
         static void HideVineMask(string name)
         {
-            // 试炼直接落在藤蔓内侧，隐藏原本随破坏藤蔓淡出的前景，保留边界。
+            // Trials spawn inside the vines; hide the foreground mask that normally fades when breaking them while keeping bounds.
             var vines = GameObject.Find(name);
             if (vines) vines.transform.Find("Mask")?.gameObject.SetActive(false);
         }
@@ -54,7 +54,7 @@ namespace BellheartArena
             if (!intro) return;
             if (duel.Room == "Bone_East_08" && intro.ActiveStateName is "Remeet Ready" or "Rematch Ready")
             {
-                // 两场共用熔岩场地，落到安全平台时不会经过原版的空中触发区。
+                // Both fights share the lava arena; dropping onto the safe platform skips the mid-air trigger zone.
                 intro.SendEvent(duel.Act == 1 ? "ENTER" : "BATTLE START");
                 intro = null;
             }
@@ -70,7 +70,7 @@ namespace BellheartArena
             }
             else if (duel.Room == "Library_09" && intro.ActiveStateName == "Dormant")
             {
-                // 从临时入口进入时，场景可能比加蒙德的控制器先发出重逢事件。
+                // Entering via a temporary gate can trigger the remeet event before Garmond's controller is ready.
                 intro.SendEvent("CITADEL REMEET");
             }
             else if (duel.Room == "Library_09" && intro.ActiveStateName == "Cit NPC")
@@ -96,7 +96,7 @@ namespace BellheartArena
             }
             else if (duel.Room == "Memory_Ant_Queen" && intro.ActiveStateName is "Challenge Pause" or "Battle Roar Antic" or "Battle Dance")
             {
-                // 挑战动作结束即走首领跳入前景的分支，省略背景舞蹈期间的小怪战。
+                // Once the challenge animation finishes, jump straight to the boss leaping into the foreground, skipping background-dance adds.
                 var battle = intro.transform.parent.GetComponentInChildren<BattleScene>();
                 if (battle) battle.LockInBattle();
                 intro.SetState("Launch In Antic");
@@ -187,7 +187,7 @@ namespace BellheartArena
                     break;
                 case "Greymoor_08" when duel.Act == 2:
                     var mapper = GameObject.Find("Mapper Spar NPC");
-                    // 切磋无需让沙克拉从主线地点离开。1.1.33339 的这条动作还缺少 seenBool 参数。
+                    // Sparring should not remove Shakra from earlier locations; in 1.1.33339 this action also lacks the seenBool parameter.
                     if (mapper)
                     {
                         foreach (var action in mapper.GetComponents<PlayMakerFSM>()
@@ -222,7 +222,7 @@ namespace BellheartArena
                     }
                     var arena = FindObjectsByType<BattleScene>(FindObjectsSortMode.None)
                         .FirstOrDefault(f => f.waves.Any(w => w.transform.Find(duel.Target)));
-                    // 堡垒的触发器默认关闭，原本要拿到纹章才会通知战场。
+                    // The fort trigger starts disabled and normally only notifies the arena after picking up the crest.
                     if (arena && arena.currentEnemies == 0 && (duel.Room is "Bay_Fort_08" or "Tut_03" || arena.GetComponent<Collider2D>()?.enabled != false))
                         arena.StartBattle();
                     if (duel.Room == "Bay_01") finale = GameObject.Find("Bay Pirate Boss")?.LocateMyFSM("Death Check");
@@ -231,8 +231,8 @@ namespace BellheartArena
                     var fight = FindObjectsByType<BattleScene>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                         .FirstOrDefault(f => f.gameObject.scene.name == duel.Room && f.name == "Battle Scene");
                     if (!fight) break;
-                    // 原版的剧情控制器会在检查钢魂任务时关闭整组对象。
-                    // 单独保留本场战斗与波次，沿用原版 StartBattle。
+                    // The story controller disables the whole group when checking Steel Soul quest state.
+                    // Keep only this battle and its waves, reusing vanilla StartBattle.
                     fight.transform.SetParent(null, true);
                     fight.gameObject.SetActive(true);
                     StartCoroutine(StartSummon(fight));
@@ -241,7 +241,7 @@ namespace BellheartArena
         }
         IEnumerator StartSummon(BattleScene fight)
         {
-            // BattleScene 启用后的前两帧会重置波次。
+            // BattleScene resets its waves during the first two frames after activation.
             for (int i = 0; i < 3; i++) yield return null;
             if (!Fighting || !fight) yield break;
             fight.StartBattle();
@@ -263,8 +263,8 @@ namespace BellheartArena
             var d = self.duel;
             if (d.Room == "Clover_10")
             {
-                // 三叶草舞者最终仅一方死亡，另一方收到 FADE AWAY。死者的本地控制器已停用。
-                // 第一阶段只会眩晕，isDead 仍是 false。机枢舞者则必须继续走双杀流程。
+                // Clover Dancers only kill one partner at the end while the other receives FADE AWAY; the slain partner's local FSM disables.
+                // Phase 1 only staggers (isDead stays false). Cogwork Dancers still follow the full dual-kill sequence.
                 if (__instance.name is not ("Dancer A" or "Dancer B") || !__instance.isDead ||
                     !self.finale || self.finale.ActiveStateName != "Dancer Death") return;
             }
@@ -276,13 +276,13 @@ namespace BellheartArena
             }
             else
             {
-                // 精确匹配本体，避免误把尖刺、泡泡、分身或波次中的先头敌人判为首领。
+                // Match the main boss object exactly so spikes, bubbles, clones, or wave adds do not count as the boss.
                 if (__instance.name != d.Target) return;
                 bool specialDeath = d.Target is "Bone Flyer Giant" or "Phantom" or "Lace Boss2 New"
                     or "Trobbio" or "Tormented Trobbio" or "Flower Queen Boss" or "Blue Angel";
                 if (!__instance.isDead && !(specialDeath && __instance.hp <= 0)) return;
             }
-            self.End("挑战成功");
+            self.End("Victory");
         }
     }
 }

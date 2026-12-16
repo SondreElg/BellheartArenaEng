@@ -87,7 +87,7 @@ namespace BellheartArena
             }
         }
 
-        // 游戏的 HeroController、FSM 等会缓存 PlayerData 引用，保持对象身份不变。
+        // Preserve the PlayerData instance identity since HeroController, FSMs, etc. cache references to it.
         static readonly FieldInfo[] Fields = typeof(PlayerData).GetFields(BindingFlags.Instance |
             BindingFlags.Public | BindingFlags.NonPublic).Where(f => !f.IsInitOnly).ToArray();
         object[] original;
@@ -97,11 +97,11 @@ namespace BellheartArena
         object worldVariables;
         string previousRoom;
         DamageMode originalDamage;
-        // 限时状态由跨场景的角色组件计时，不在 PlayerData 存档里。
+        // Timed states are tracked on cross-scene hero components rather than in PlayerData save fields.
         static readonly FieldInfo Quickening = AccessTools.Field(typeof(HeroController), "quickeningTimeLeft");
         static readonly FieldInfo Imbuement = AccessTools.Field(typeof(HeroNailImbuement), "imbuementTimeLeft");
         static readonly FieldInfo Element = AccessTools.Field(typeof(HeroNailImbuement), "primaryElement");
-        // 这些冷却和纹章计数在跨场景的角色组件上。尤其 ClearEffectsInstant 会保留猎手连击。
+        // These cooldowns and crest counters live on cross-scene hero components. Notably, ClearEffectsInstant keeps Hunter focus hits.
         static readonly FieldInfo[] HeroCounters = new[] {
             "hunterUpgState", "warriorState", "reaperState", "<WandererState>k__BackingField",
             "<SeafarerV2State>k__BackingField", "<DeepPearlRechargeHitsLeft>k__BackingField",
@@ -136,7 +136,7 @@ namespace BellheartArena
             PrepareBindings(trial);
             original = Fields.Select(f => f.GetValue(p)).ToArray();
             originalScene = GM.sceneData;
-            // 原版还用跨场景变量与计时器推动 NPC 和种植进度。
+            // Vanilla also uses cross-scene variables and timers to advance NPC and planting state.
             clocks = Clocks.Select(f => f.GetValue(GM)).ToArray();
             previousRoom = GM.lastSceneName;
             originalDamage = Hero.damageMode;
@@ -205,13 +205,13 @@ namespace BellheartArena
                 FillForTrial();
                 Hero.SetDamageMode(0);
             }
-            // 护符锁的装备事件已刷新整排面具。单独改变上限时也要通知面具边框就绪。
+            // Tool binding's equip event already refreshes the whole mask row. Notify HUD frame when only max health changes.
             if (maxHealth != p.CurrentMaxHealth && !Bound(BossSequenceController.ChallengeBindings.Charms))
             {
                 EventRegister.SendEvent(EventRegisterEvents.CharmIndicatorCheck);
                 EventRegister.SendEvent(EventRegisterEvents.HudFrameChanged);
             }
-            // 空面具不响应 HealthUpdate。趁转场还未暂停，按增减方向通知原版显示。
+            // Empty masks ignore HealthUpdate. Notify vanilla display by change direction before transition pauses.
             else if (health != p.health)
                 EventRegister.SendEvent(p.health > health ? EventRegisterEvents.HeroHealed : EventRegisterEvents.HealthUpdate);
         }
@@ -227,8 +227,8 @@ namespace BellheartArena
         void Restore()
         {
             if (original == null) return;
-            // 失心加蒙德等附加的侵蚀跟随角色跨场景。ClearEffectsInstant 不会清掉这些扣丝计时器。
-            // 在切回镇中数据前，由原生 Dispel 一并解除扣丝、回复阻塞和屏幕效果。
+            // Corrosion applied by Lost Garmond etc. follows the hero across scenes; ClearEffectsInstant does not clear those silk drain timers.
+            // Use native Dispel before restoring town data to clear silk drain, regen block, and screen effects.
             if (trialActive && Hero)
                 foreach (var region in Hero.GetComponentsInChildren<SilkAcidRegion>()) region.Dispel();
             trialActive = false;
@@ -281,9 +281,9 @@ namespace BellheartArena
             if (entryPointName != Door || !self || self.phase == Phase.Outside) return true;
             if (!self.gate)
             {
-                // 仅作为入场标记，不注册碰撞器，不替换场景中的现有门。
+                // Entry marker only: do not register a collider or replace existing scene doors.
                 bool home = self.phase == Phase.Returning;
-                // 水面和熔岩上的临时地板在寻地时尚未生效，从上方落下。
+                // Temporary floors over water/lava are not active yet during grounding; drop from above.
                 bool drop = !home && self.duel.Room is "Bay_Cave_10" or "Bay_Island_Basement" or "Bone_East_08";
                 var go = new GameObject(drop ? "top_BellheartArena" : Door);
                 go.SetActive(false);
@@ -309,7 +309,7 @@ namespace BellheartArena
                 Hero.SetHazardRespawn(Hero.transform.position, Hero.cState.facingRight);
                 if (phase == Phase.Entering)
                 {
-                    // 场景初始化和入场动作也可能扣丝。在真正交给玩家时再补齐一次。
+                    // Scene initialization and entry actions may drain silk; top up again once control returns to the player.
 #if ARENA_PROBE
                     if (testing && GM.playerData.silk != GM.playerData.CurrentSilkMax)
                         Report($"entry refill #{index} {GM.playerData.silk}->{GM.playerData.CurrentSilkMax}");
@@ -317,7 +317,7 @@ namespace BellheartArena
                     FillForTrial();
                     GameCameras.instance.HUDIn();
                 }
-                // RefreshSilk 只刷新已填的格子，DrawSpool 同时按当前上限重画丝轴。
+                // RefreshSilk only updates filled notches; DrawSpool also redraws the spool for the current cap.
                 if (SilkSpool.Instance) SilkSpool.Instance.DrawSpool();
                 EventRegister.SendEvent(EventRegisterEvents.HealthUpdate);
                 if (phase == Phase.Returning)
@@ -341,15 +341,15 @@ namespace BellheartArena
             if (result == null)
             {
                 SkipIntro();
-                // 多阶段战不能通过首次清空血条判断胜负，观察控制器的收尾状态。
+                // Multi-phase fights cannot judge victory by the first zero-HP event; watch the finale controller state.
                 if (duel.Won?.Invoke(GM.playerData) == true || (finale && Finished(duel.Room, finale.ActiveStateName)))
-                    End("挑战成功");
-                else if (TogglePressed) End("已中止");
+                    End("Victory");
+                else if (TogglePressed) End("Aborted");
             }
             if (result != null) AdvanceEnding();
         }
 
-        // 只在挑战里拦截。回调必须完成，否则原版会一直等待存档。
+        // Only intercept during trials. Callbacks must still complete or vanilla will wait forever for the save.
         static bool SaveGate(object[] __args)
         {
             if (!Isolated) return true;
@@ -360,7 +360,7 @@ namespace BellheartArena
         static bool TransitionGate(GameManager.SceneLoadInfo info)
         {
             if (!self || self.phase == Phase.Outside || info.EntryGateName == Door) return true;
-            self.End("已离开战场");
+            self.End("Left Arena");
             return false;
         }
 
@@ -371,7 +371,7 @@ namespace BellheartArena
             if (!Fighting || amount <= 0 || __instance != GM.playerData || self.takingDamage) return true;
             if (self.result != null) return false;
             self.hits++;
-            // 蓝血不足时原版会递归扣红血，只记录一次受击。
+            // Vanilla recursively deducts red masks when blue health runs out; count each hit only once.
             __state = self.takingDamage = true;
             return true;
         }
@@ -379,16 +379,16 @@ namespace BellheartArena
         {
             if (!__state) return;
             self.takingDamage = false;
-            // 先让原版处理蓝血与碎裂面具，再在角色进入死亡流程前判负。
+            // Let vanilla handle lifeblood and fractured masks first, then trigger defeat before entering death flow.
             if (__instance.health > 0) return;
             __instance.health = 1;
-            self.End("挑战失败");
+            self.End("Defeat");
         }
         static bool PreventDeath(ref IEnumerator __result)
         {
             if (!Fighting) return true;
             GM.playerData.health = 1;
-            self.End("挑战失败");
+            self.End("Defeat");
             __result = Array.Empty<object>().GetEnumerator();
             return false;
         }

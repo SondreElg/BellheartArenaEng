@@ -1,4 +1,4 @@
-// 钟心试炼场的丝线、印记和绶带。坐标单位为界面设计稿中的像素，离线绘制为透明纹理。
+// Silk threads, seals, and sashes for Bellheart Arena. Coordinates are in UI design pixels and rendered offline to transparent textures.
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -108,7 +108,7 @@ static class Ornaments
         });
     }
 
-    // 上下镜像的主边框。层叠的曲线在边角形成垂丝和纺锤。
+    // Mirrored top/bottom main border; layered curves form hanging silk threads and spindles at the corners.
     static void Corner()
     {
         var bright = A(Ivory, 180);
@@ -131,7 +131,7 @@ static class Ornaments
         for (int i = 0; i < 5; i++) Dot(A(Pewter, 150 - i * 19), 24, 100 + i * 9, 1 - i * .09f);
     }
 
-    // 标题两侧的卷须。轮廓起点朝向中央。
+    // Flourishes flanking the title; contour origin faces the center.
     static void Flourish(Color c)
     {
         Curve(c, 1.2f, 0, 0, 32, 0, 54, -4, 79, -11, 117, -23, 147, 1, 204, 0);
@@ -218,7 +218,7 @@ static class Ornaments
             At(x, 621, x == 60 ? 1 : -1, -1, () => At(0, 0, .34f, .34f, () => Flourish(A(Ivory, 160))));
     }
 
-    // 四枚锁印使用不同的外轮廓，缩至名单大小仍能靠形状区分。
+    // Four binding seals use distinct silhouettes so they remain distinguishable at list size.
     static readonly Color W = Color.White;
     static void Life()
     {
@@ -285,7 +285,7 @@ static class Ornaments
             g.CompositingMode = old;
         }, 38);
     }
-    // 愿望板用铜金和暗红珐琅，与目录的白色钟印沿用相同的轮廓。
+    // Wishwall icon uses bronze-gold and dark red enamel, sharing the same silhouette as the hall's white bell mark.
     static void Wish()
     {
         var ink = C("160f1a");

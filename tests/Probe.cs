@@ -74,7 +74,7 @@ namespace BellheartArena
             var after = JObject.Parse(SaveDataUtility.SerializeSaveData(GM.playerData));
             Report($"snapshot #{index} player={JToken.DeepEquals(before, after)} scene={beforeScene == SaveDataUtility.SerializeSaveData(GM.sceneData)}");
         }
-        // 这个分支只观察一次手动进出，完全由实际游戏输入驱动菜单和挑战。
+        // This branch only observes one manual run, driven entirely by real game inputs.
         IEnumerator CheckControls()
         {
             deadline = Time.realtimeSinceStartup + 360;
@@ -152,7 +152,7 @@ namespace BellheartArena
             return damage;
         }
 
-        // 16 种组合可以形成 65536 种通关历史。按位列出各锁所在的组合，独立校验印记。
+        // 16 combinations yield 65,536 clear histories; verify each lock bit independently against its earned flags.
         void CheckAllMedals()
         {
             for (int history = 0; history <= ushort.MaxValue; history++)
@@ -164,17 +164,17 @@ namespace BellheartArena
                 if ((history & 0xF0F0) != 0) expected |= Binding.Charms;
                 if ((history & 0xFF00) != 0) expected |= Binding.Soul;
                 if (mark.Normal != (history % 2 == 1) || mark.Gilded != (history >= 32768) || mark.Earned != expected)
-                    throw new InvalidDataException($"错误印记 {history}");
+                    throw new InvalidDataException($"Invalid medal {history}");
                 for (int mode = 0; mode < 16; mode++)
                     if (mark.Has((Binding)mode) != (((history >> mode) & 1) == 1))
-                        throw new InvalidDataException($"错误通关位 {history} / {mode}");
+                        throw new InvalidDataException($"Invalid clear bit {history} / {mode}");
             }
             Report("medal histories=65536");
         }
 
         void CheckRecords(PlayerData p, int i)
         {
-            // 重新读取磁盘上的测试文件，用每一枚实际安装的纹章打开目录。
+            // Re-read the test file from disk and open the menu under every installed crest.
             ReadBook();
             recordKey = null;
             SelectCrest();
@@ -244,7 +244,7 @@ namespace BellheartArena
             yield return new WaitForSecondsRealtime(4);
             if (args.Contains("-profiles"))
             {
-                // 只进入原版选档画面，不提交任何槽位。
+                // Only enter the vanilla profile select screen without submitting any slot.
                 UIManager.instance.UIGoToProfileMenu();
                 yield return new WaitForSecondsRealtime(4);
                 var slots = FindObjectsByType<UnityEngine.UI.SaveSlotButton>(FindObjectsSortMode.None);
@@ -257,7 +257,7 @@ namespace BellheartArena
                 Application.Quit();
                 yield break;
             }
-            // 从内存里的临时数据进入，不调用任何玩家存档的读取接口。
+            // Boot from in-memory temp data without calling any player save-slot read APIs.
             var map = SceneTeleportMap.GetTeleportMap();
             if (Duel.All.Select(d => d.Key).Distinct().Count() != Duel.All.Length) Report("rating failed duplicate key");
             foreach (var d in Duel.All) if (!map.ContainsKey(d.Room)) Report("missing " + d.Room);
@@ -266,7 +266,7 @@ namespace BellheartArena
             p.version = "1.1.33339"; p.RevisionBreak = 32850;
             p.profileID = 5;
             p.CurrentCrestID = "Hunter";
-            // 钟心镇可达时已完成初次丝缚。原生面具和丝轴会读取这两个序章标记。
+            // First Bind is completed by the time Bellhart is reachable; native masks and spool read these prologue flags.
             p.bindCutscenePlayed = p.enteredTutorialFirstTime = true;
             p.completedTutorial = p.showHealthUI = p.showGeoUI = p.spinnerDefeated = p.SpinnerDefeatedTimePassed = p.visitedBellhart = p.visitedBellhartSaved = true;
             p.hasDash = p.hasWalljump = p.hasDoubleJump = p.hasHarpoonDash = p.hasBrolly = p.hasNeedolin = p.hasSilkSpecial = true;
@@ -289,14 +289,14 @@ namespace BellheartArena
             yield return StandUp(p);
             if (args.Contains("-effects"))
             {
-                // 读档时最后一格面具的出现动画会清掉蓝血，等原版初始化完成再设置测试状态。
+                // Loading a save runs an appear animation on the final mask that clears lifeblood; wait for vanilla init before seeding effects.
                 var blueControl = GameCameras.instance.hudCanvasSlideOut.GetComponentsInChildren<PlayMakerFSM>()
                     .First(f => f.FsmName == "Blue Health Control");
                 while (State(blueControl) != "Idle") yield return null;
             }
             if (args.Contains("-capture"))
             {
-                Report("CJK fonts " + string.Join(", ", Font.GetOSInstalledFontNames().Where(n => n.Contains("Noto") || n.Contains("YaHei") || n.Contains("SimSun") || n.Contains("宋体"))));
+                Report("System fonts " + string.Join(", ", Font.GetOSInstalledFontNames().Where(n => n.Contains("Palatino") || n.Contains("Georgia") || n.Contains("Segoe") || n.Contains("Noto"))));
                 ScreenCapture.CaptureScreenshot(Application.consoleLogPath + "-town.png");
                 yield return new WaitForSecondsRealtime(.5f);
             }
@@ -401,12 +401,12 @@ namespace BellheartArena
                 }
                 if (i == 38 && args.Contains("-capture"))
                 {
-                    // 第五页赛斯。模拟首选字体缺失、缺中文字形及系统可枚举但 TextCore 无法加载的情况。
+                    // Page 5 Seth: simulate missing preferred font, missing glyphs, or invalid TextCore face fallback.
                     var normal = type.font;
-                    var fallback = FindFont(18, "Bellheart Missing Font", "Arial", "Noto Serif SC",
-                        "Microsoft YaHei UI", normal ? normal.name : "SimSun");
+                    var fallback = FindFont(18, "Bellheart Missing Font", "Wingdings", "Segoe UI",
+                        "Arial", normal ? normal.name : "Palatino Linotype");
                     Report($"fonts body={normal?.name} title={heading.font?.name} fallback={fallback?.name}");
-                    if (!normal || !heading.font || !fallback || fallback.name is "Arial" or "Bellheart Missing Font")
+                    if (!normal || !heading.font || !fallback || fallback.name is "Wingdings" or "Bellheart Missing Font")
                         Report("menu fonts failed");
                     type.font = fallback;
                     yield return new WaitForSecondsRealtime(.3f);
@@ -478,7 +478,7 @@ namespace BellheartArena
                         p.TakeHealth(20, false, true);
                         Report($"knockout hp={p.health} result={result}");
                     }
-                    End("已中止");
+                    End("Aborted");
                 }
                 while (phase != Phase.Outside) yield return null;
                 yield return new WaitForSecondsRealtime(args.Contains("-capture") ? .85f : .1f);
@@ -515,7 +515,7 @@ namespace BellheartArena
             yield return new WaitForSecondsRealtime(1);
             Application.Quit();
         }
-        // 模拟移动、场景交互和受击。胜利由正式版的回调和战斗控制器判定。
+        // Simulate movement, scene interactions, and hits; victory is judged by the release callbacks and battle controllers.
         int cloverRuns;
         IEnumerator Simulate(Duel d, int i)
         {
@@ -570,7 +570,7 @@ namespace BellheartArena
                 }
                 if (i == 30)
                 {
-                    // 待机中的蕾丝也能被模拟攻击打死。先让她主动击中站在入口的测试角色。
+                    // Idle Lace can still be killed by simulated hits; let her hit the probe hero at the entrance first.
                     var lift = GameObject.Find("door_cutsceneEndLaceTower")?.LocateMyFSM("Travel Control");
                     var lace = GameObject.Find(d.Target)?.LocateMyFSM("Control");
                     while (lace && hits == 0 && phase == Phase.Fighting && Time.realtimeSinceStartup < until) yield return null;
@@ -636,7 +636,7 @@ namespace BellheartArena
                         }
                 }
                 var opponents = FindObjectsByType<HealthManager>(FindObjectsSortMode.None);
-                // 舞者共享一个控制器。等开场结束，再分帧打击，避免同一帧送出两次眩晕或死亡事件。
+                // Dancers share one controller; wait out the intro and stagger hits across frames to avoid two stun/death events in one frame.
                 if (pair) opponents = opponents.Where(h => h.name == "Dancer A" || h.name == "Dancer B")
                     .OrderByDescending(h => h.hp).ThenByDescending(h => h.name == first).ToArray();
                 foreach (var hm in opponents)

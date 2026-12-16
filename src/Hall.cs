@@ -24,15 +24,15 @@ namespace BellheartArena
             (Pad.LeftStickButton.IsPressed && Pad.RightStickButton.IsPressed &&
             (Pad.LeftStickButton.WasPressed || Pad.RightStickButton.WasPressed));
 
-        // 原版每帧会锁定鼠标。在试炼菜单内保持鼠标自由，退出时恢复原状态。
+        // Vanilla locks the cursor every frame; keep it free inside the arena menu and restore on exit.
         static bool HallClosed() => !self || !self.menu;
 
         void LateUpdate()
         {
-            // 开场即受致命伤时，原版会在黑幕上方补播迟到的首领标题。
+            // When taking fatal damage right at battle start, vanilla can show a delayed boss area title over the black veil.
             if (hiddenHero && AreaTitle.Instance is AreaTitle title && title && title.gameObject.activeSelf)
                 title.gameObject.SetActive(false);
-            // 在恢复暂停键前让原版处理完本帧的 Esc。
+            // Let vanilla consume this frame's Esc before re-enabling pause.
             if (closeRequested) CloseMenu();
         }
 
@@ -67,7 +67,7 @@ namespace BellheartArena
             var p = GM.playerData;
             if (leavingBenchFor != null)
             {
-                // 起身时原版还会处理存档和控制权。等人物真正落地后再快照。
+                // Vanilla handles saving and control handoff when standing up; wait until Hornet lands before snapshotting.
                 if (Time.realtimeSinceStartup >= seatRequestUntil || !bench) leavingBenchFor = null;
                 else if (!p.atBench && !p.disablePause && Hero.CanInteract() && !Busy)
                 {
@@ -82,19 +82,19 @@ namespace BellheartArena
             var pos = Hero.transform.position;
             if (Mathf.Abs(pos.x - 68.91f) >= 6 || Mathf.Abs(pos.y - 7.8f) >= 3)
             {
-                if (Time.realtimeSinceStartup < welcomeUntil) guidance = "余响已唤醒　·　向右前往长椅旁";
+                if (Time.realtimeSinceStartup < welcomeUntil) guidance = "Echoes awakened  ·  Go right to the bench";
                 return;
             }
             if (!Unlocked(GM.sceneData))
             {
-                guidance = "向左前往愿望板　·　接受「余响之约」";
+                guidance = "Go left to Wishwall  ·  \"Pact of Echoes\"";
                 return;
             }
             toggle |= TogglePressed;
             if (p.atBench)
             {
                 if (!bench) bench = GameObject.Find("RestBench")?.LocateMyFSM("Bench Control");
-                // 刚坐下时输入一次也有效，等存档和坐下动画结束再打开。
+                // Pressing right after sitting down still queues the menu until sitting and saving finish.
                 if (toggle) seatRequestUntil = Time.realtimeSinceStartup + 5f;
                 if (!bench || bench.ActiveStateName != "Resting" || p.disablePause) return;
                 toggle |= Time.realtimeSinceStartup < seatRequestUntil;
@@ -116,7 +116,7 @@ namespace BellheartArena
             prompt = false;
             pauseAllowed = GM.inputHandler.PauseAllowed;
             GM.inputHandler.PreventPause();
-            // 休息中的方向键、跳跃等本来会让角色起身。用长椅自身的让出控制事件暂停监听。
+            // Directional/jump inputs normally make Hornet stand up; ask the bench FSM to relinquish control while the menu is open.
             if (seatedMenu) bench.SendEvent("BENCH RELINQUISH CONTROL");
             else Hero.RelinquishControl();
             previousTime = Time.timeScale;

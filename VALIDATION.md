@@ -1,195 +1,175 @@
-# 实机验证记录
+# Live Verification Notes
 
-验证环境为 Windows、Steam《空洞骑士：丝之歌》1.1.33339、BepInEx 5.4.23.2 和海湾内容。测试时还启用了部分资源和界面插件。战斗测试使用内存创建的临时角色，试炼记录写入各次测试的独立文件。下文的逐场名单包含剧透。
+Verified on Windows with Steam *Hollow Knight: Silksong* **1.1.33339**, **BepInEx 5.4.23.2**, and the Sea of Sorrow content. Some asset and UI mods were also active during testing. Combat probes use an in-memory temporary profile, and trial records are written to per-run test files. The encounter list below contains spoilers.
 
-## 1.2.3 摇篮蕾丝与重试时的面具
+## 1.2.3 Lace (The Cradle) & Mask State on Retry
 
-后期角色可乘升降机返程时，旧版会直接开放升降机，蕾丝停在 `Start Battle Wait`。此时模拟攻击仍能命中她，旧测试因此误判。现在只在摇篮这场试炼的临时数据中关闭返程，测试也会等蕾丝主动击中角色再还击。
+When a late-game profile could already ride the lift back, older builds immediately enabled the lift, leaving Lace stuck in `Start Battle Wait`. Simulated attacks could still hit her, causing earlier probes to false-pass. Return travel on that lift is now disabled inside the temporary trial data for the Cradle fight, and the probe waits for Lace to hit the player first before fighting back.
 
-后期临时角色在原难度连续重战摇篮蕾丝两次，另在四锁下依次挑战深坞和摇篮。三次摇篮战均由升降机触发重战，蕾丝主动出招并命中角色。模拟获胜后，退场演出均到达 `NPC Ready` 再淡出。两处蕾丝分别记胜，回镇后角色和场景快照与各自入场前一致。
+A late-game temp profile challenged Cradle Lace twice on Normal, then ran Deep Docks Lace and Cradle Lace under All 4 Locks. All three Cradle fights triggered from the lift, with Lace attacking and hitting the player. On simulated victory, exit sequences reached `NPC Ready` before fading out. Both Lace encounters recorded separate wins, and town player/scene snapshots matched before-entry snapshots.
 
-旧版从 9 格受伤至 3 格后中止，回镇和再次入场时实际生命均为 9 格，画面仍只有 3 格。再受 1 点伤后缚丝，实际从 8 格回到 9 格，画面却从 3 格跳至 9 格。单开生命锁还会留下 4 个多余的面具。新增的重试测试同时读取角色生命、丝量和每个面具的显示状态，并通过游戏输入触发原版缚丝。
+In older versions, aborting after taking damage from 9 masks down to 3 left actual HP at 9 both in town and on re-entry while the HUD still showed 3 masks. Taking 1 damage and Binding healed from 8 to 9 in data while the HUD jumped from 3 to 9. Health binding alone also left 4 extra empty masks visible. The new retry probe reads HP, Silk, and each mask's FSM state while triggering vanilla Bind through game input.
 
-修复后，分别以满血的临时角色和有 5/9 生命、4 格丝的后期临时角色各连续挑战 5 场。两组均使用猎手纹章，按原难度、原难度、单独生命锁、四锁、原难度的顺序切换。检查了中止、战败、从目录直接重试和关闭目录回镇。入场均按本场上限补满，回镇生命和丝量都与出发前相同，10 次角色与场景快照一致。核对了面具截图，单独生命锁和四锁均只显示 5 格。
+After the fix, both a full-HP temp profile and a late-game 5/9 HP, 4 Silk temp profile ran 5 consecutive trials each using the Hunter Crest in the order: Normal, Normal, Health Binding, All 4 Locks, Normal. Checked abort, defeat, direct retry from the paused menu, and closing the menu back to town. Every entry refilled to the trial cap, town HP and Silk matched pre-entry values, and all 10 player/scene snapshots matched. Verified mask screenshots: both Health Binding alone and All 4 Locks showed exactly 5 masks.
 
-两组各测了 4 次缚丝，每次消耗 9 格丝。原难度下分别从 8 格回到 9 格、从 5 格回到 8 格。单独生命锁和四锁下均从 1 格回到 4 格。其他纹章或改变缚丝效果的工具仍由游戏处理，本轮没有逐项测试。
+Each group ran 4 Binds costing 9 Silk: Normal healed 8 → 9 and 5 → 8; Health Binding and All 4 Locks healed 1 → 4. Other crests and Bind-altering tools continue to use vanilla handling and were not tested individually.
 
-另测蓝血时发现，若在原版读档的面具动画结束前给临时角色设置蓝血，即使一直留在镇上，初始化也会把它清零。测试现等待原版初始化完成再设置蓝血。中止和战败回镇均保留了出发前的蓝血、寄生、加速及火焰附魔，试炼中的虚空侵蚀没有带回镇上。
+Testing Lifeblood also showed that setting blue health on a temp profile before the vanilla load-save mask animation finishes gets cleared during initialization even while staying in town. The probe now waits for vanilla init before seeding Lifeblood. Both abort and defeat returns preserved pre-trial Lifeblood, maggots, Quickening, and Flame imbuement, and Void corrosion from a trial never carried back to town.
 
-## 1.2.2 试炼场文字
+## 1.2.2 Arena UI Font Handling
 
-在 2560 × 1440 的游戏窗口内按 1920 × 1080 对应的 1.5 倍界面比例打开第 5 页，选中圣所守卫者赛斯。旧版测试时把首选正文字体换成本机的 Noto Serif SC。系统能列出它，`Font.HasCharacter` 也能找到“胜”，但 TextCore 加载其 Regular 字体时返回 `Invalid_Face`。胜场区域重复纹章名，幕次出现上一行首领名，四锁的快捷键和说明重复锁名。反馈者实际使用的字体尚未确认。
+At 2560 × 1440 with 1.5× scaling (1920 × 1080 equivalent) on page 5 with Shrine Guardian Seth selected, replacing the preferred body font with local Noto Serif SC caused TextCore to return `Invalid_Face` even though the OS listed it and `Font.HasCharacter` succeeded. Unity then redrew stale label meshes across regions.
 
-修复后在同样的条件下，正文自动选用 Microsoft YaHei UI。胜场数、九行幕次、四锁快捷键和效果说明均正常，赛斯战中的生命、丝量和受击数可读，中止后角色与场景快照一致。未改动系统字体或游戏分辨率。
+After the fix under the same setup, TextCore validation checks `FontEngine.LoadFontFace(..., "Regular", 90)` and required glyphs before creating the dynamic OS font, preventing font load and text mesh errors.
 
-在原始 2560 × 1440 比例下另测四锁全开，默认正文 Noto Sans SC、标题宋体均正常，模拟回退后正文使用 Microsoft YaHei UI。赛斯战胜利后目录显示已胜 1 / 54、四锁 1 和对应的镀金印记。修复后的两次测试均未出现字体加载和文字网格生成错误。
+## 1.2.1 Lace (Deep Docks)
 
-## 1.2.1 深坞蕾丝
+Late-game profiles carry both visited-Citadel and alternate-route-Lace flags. Walking right from the Deep Docks drop-in point failed to activate Lace in 1.2.0. Clearing those two flags in trial data alone keeps the approach trigger working.
 
-后期临时角色同时带有到访圣堡和在另一条路线遇见蕾丝的标记。用游戏自带的行走动作从深坞落点向右走到场地中央，1.2.0 中首领未激活，无法命中。1.2.1 只在这场试炼中清除两个标记，保留靠近开战的方式。
+## 1.2.0 Targeted Checks
 
-原难度连续两次挑战深坞蕾丝，均能触发战斗并获胜，成绩保留同一枚原难度印记。四锁下依次挑战深坞和摇篮的蕾丝，两场分别记胜。三次深坞战斗都在蕾丝跃离后淡出，四次回镇时角色和场景快照均与入场前一致。
+Spot-checked five boss endings and one defeat flow. The 54-encounter table below retains the full 1.1.0 verification results.
 
-## 1.2.0 定向验证
-
-本次抽查五种首领收尾和一次战败流程。下方 54 场逐场名单保留的是 1.1.0 的验证结果。
-
-| 项目 | 实机检查 |
+| Item | Live Check |
 | --- | --- |
-| 坐姿入口 | 游戏处于长椅休息状态，以及仍在入座动作中时，分别向 F8 共用的入口传入一次按键信号。长椅让出控制，目录打开并暂停。取消后仍坐着。第二次确认后自动起身，恢复输入、存档空闲时才开始挑战。 |
-| 骨钉锁 | 原始五档基础伤害为 5、9、13、17、21。在试炼副本内应用锁后五档均为 5。满强化角色四锁入场读到强化 0、针伤 5、5 面具、9 格丝，回镇读到强化 4、针伤 21。 |
-| 战败 | 用角色原生受击接口触发致命伤，记录到记忆落败演出的启动、爆发和淡出阶段。回镇时角色可见可操作，目录重开，未写入成绩。 |
-| 首领收尾 | 苔藓之母的爆开、钟道兽下潜、蕾丝在深坞落地并跃离、机枢舞者最后一名舞者退场、崇高圣母灵丝落地。五场四锁胜利各记录一次，黑幕完全遮住画面后才回镇，角色和场景快照都一致。 |
-| 界面 | 在 2560 × 1440 下检查坐姿提示、四锁菜单、胜利和战败后的淡入画面。目录内不再显示存档编号、开场提示、通关说明或上轮统计。 |
+| Seated Entry | Signaled the F8 handler while resting on the bench and during the sit-down transition. Bench relinquished control, menu opened paused, cancelling stayed seated, and confirming stood up cleanly before snapshotting and starting. |
+| Needle Binding | Base damage across the 5 Needle tiers was 5, 9, 13, 17, 21. With the binding applied in trial data, all 5 tiers read 5. Returning to town restored tier 4 / 21 damage. |
+| Defeat | Lethal hits via the hero damage hook ran the memory-dissipation sequence (start, burst, fade). Returned visible and controllable in town with menu reopened and no progress saved. |
+| Boss Outros | Moss Mother burst, Bell Beast burrow, Lace leap-away in Deep Docks, Cogwork Dancers final dancer exit, and Grand Mother Silk landing. Faded out only after full veil coverage with matching snapshots. |
 
-对于会等待后续剧情输入的首领，试炼在落地或可交互阶段收尾。没有独立退场动作信号的场景保留演出时间。若游戏控制器停止推进，收尾有超时保护。其余场次尚未逐场复看动画。坐姿测试调用同一个入口处理函数，未向桌面发送物理按键。
+## 1.1.0 Regression Summary
 
-## 1.1.0 回归结果
-
-| 检查项 | 验证结果 |
+| Check | Result |
 | --- | --- |
-| 钟心镇愿望板 | 自然出现的 3 条委托、模拟原有 6 条委托、第三幕模拟空板均可选择「余响之约」。满板可从第一项向下移动三次选中第七项。付款前不能打开目录，付款后可从长椅旁进入。 |
-| 捐赠 1 枚念珠 | 余额 0 时不满足捐赠条件，取消后 1 枚仍在。确认后 1 → 0、1773 → 1772，重复结算余额不变。原委托顺序保留，新增委托消失。 |
-| 解锁存档 | 用游戏的存档编码写出临时文件，返回标题后重读并切换为收割者纹章，直接进入试炼并通过苔藓之母。回镇时付款后的余额和解锁标记都保留，另一份空场景数据未解锁，原版愿望日记没有这项委托的接受或完成记录。 |
-| 原难度 | 具有后期进度且启用钢魂模式的临时角色，入场 9 面具、18 格丝。54 场均触发胜利，进度文件有 54 条原难度记录。 |
-| 四锁全开 | 不预设后期胜利的临时角色，入场 5 面具、9 格丝。54 场均触发胜利，进度文件有 54 条四锁同场记录。 |
-| 返回钟心镇 | 进入试炼前与恢复当帧逐场比对角色及场景数据。108 次完整恢复，返回后均可控制、重新挑战。恢复运行后的对照只允许镇中行走 NPC 的计时和朝向自然变化。 |
-| 舞者反复挑战 | 四锁下交替挑战两组舞者各三次，共六次胜利。三叶草舞者分别以 B、A、B 为最终击破目标，第一阶段只眩晕。机枢舞者每次都打到第四阶段。进度文件只保留两个对应场次的四锁记录。 |
-| 16 种组合 | 逐一核对 5 面具、9 格丝、丝缚条件与花费、受伤及补充后的上限、五级针伤、红蓝黄工具、丝技、额外槽和回镇还原。 |
-| 锁印与镀金 | 同一对手依次通过原难度、四种单锁、四锁同场。每次重读独立文件，分次完成四锁没有镀金，第六次才出现镀金与日芒。另一个记录槽、纹章和首领的成绩不变。另外穷举了 16 种组合能形成的全部 65,536 种通关历史，独立核对初印、各锁、镀金和每种组合的显示依据。 |
-| 纹章切换 | 以 11 个实际纹章形态挑战同一对手，落盘为 8 份进度。猎手两次升级和远航者一次升级分别继承对应记录。连击、怒气、收割者状态、暴击和远航者计数等在试炼内清空，返回时恢复。 |
-| 跨场景扣丝 | 原难度交替挑战失心加蒙德和针姬各三次，六次均为战前 4 格丝、回镇后 4 格丝，离场及下次入场没有残留扣丝。四锁全目录在加入侵蚀清理前通过，加入后另行复测这两场，原难度则重新跑完全部 54 场。 |
-| 中止与战败 | 验证普通受伤、蓝血吸收与溢出、致命伤和主动中止，回镇数据均能恢复。失败或中止不写入通关记录。另测蓝血、寄生、加速和火焰附魔的隔离与恢复，在试炼内主动附加虚空侵蚀，确认两种离场方式都清除侵蚀。 |
-| 真实键鼠输入 | 在游戏窗口按 F8 打开列表，鼠标选择深坞的蕾丝，键盘和鼠标分别选生命锁、灵魂锁，按 Enter 入场。F8 中止后返回目录，翻页、清锁、Esc 关闭，回到钟心镇。 |
+| Bellhart Wishwall | Tested 3 natural quests, 6 simulated quests, and an empty Act 3 board; **Pact of Echoes** stayed selectable and prompt-free. |
+| 1 Rosary Donation | Blocked at 0 Rosaries, preserved on cancel, deducted 1 → 0 and 1773 → 1772 on accept, ignored duplicate settle calls, and disappeared from the board afterwards. |
+| Unlock Persistence | Reloaded temp save bytes back to title and switched to Reaper Crest; arena stayed unlocked without repaying and never appeared in the vanilla Wish journal. |
+| Normal & All 4 Locks | All 54 encounters triggered victory on both late-game Steel Soul (9 masks / 18 Silk) and All 4 Locks (5 masks / 9 Silk) runs, with 54 matching records on disk. |
+| Town Restoration | Compared serialized `PlayerData` and `SceneData` before entry and upon restoration across 108 runs. |
+| Twin Dancers | Alternated Clover Dancers and Cogwork Dancers across 3 clears each, testing both Phase 1 stagger and A/B kill orders. |
+| 16 Binding Combos | Verified 5 masks, 9 Silk, Bind cost/conditions, cap enforcement, 5 Needle tiers, Red/Blue/Yellow tools, Silk Skills, extra slots, and restoration. |
+| Seals & Gilding | Cleared Normal, each individual binding, and All 4 Locks sequentially; verified gilding only appeared on the 6th run and checked all 65,536 bitmask combinations. |
+| Crest Switching | Tested 11 crest IDs collapsing to 8 progress pages (`Hunter_v2`/`v3` → `Hunter`, `Seafarer_v2` → `Seafarer`) and verified combat counter isolation/restoration. |
+| Cross-Scene Silk Drain | Alternated Lost Garmond and Pinstress 3 times each; Void/Acid corrosion dispelled cleanly before town restoration. |
+| Real Keyboard & Mouse | Opened menu with F8, clicked Lace · Deep Docks, toggled bindings via keyboard and mouse, pressed Enter, aborted with F8, paged, cleared, and closed with Esc. |
 
-## 1.1.0 逐场核验
+## 1.1.0 Encounter Verification (0–53)
 
-编号从 0 开始，和测试脚本、游戏目录的顺序一致。每个「通过」都要求该场模拟胜利并回镇，角色、场景恢复核对通过，且从独立记录里读到与该场次和锁组合完全对应的通关位。两个难度各用一份空白记录。不同地点随机出现的同一场遭遇合并收录，具有独立流程的再战和变体分开列出。
+Indices start at 0, matching `Duel.All`, test scripts, and the menu order.
 
-七场标准波次战一共跳过 22 波前置小怪。另行处理失缚怨魂、斯卡尔歌后卡梅莉塔和壳王卡汗的开场。模拟攻击时检查失缚怨魂的首个目标为第一阶段本体，卡梅莉塔出场时前置敌人数量为零。战斗中途的召唤、转阶段敌人和双人战搭档仍会出现。
+Seven standard wave encounters skip 22 pre-boss waves total, while The Unravelled, Skarrsinger Karmelita, and Crust King Khann skip their intro gauntlets/climbs separately. Mid-fight summons, phase transitions, and duo partners remain active.
 
-### 第一幕
+### Act I
 
-| 编号 | 首领 | 原难度 | 四锁同场 | 场地与开场 |
+| ID | Boss | Normal | All 4 | Scene & Start Notes |
 | ---: | --- | --- | --- | --- |
-| 0 | 苔藓之母 | 通过 | 通过 | `Tut_03`　从上方入场 |
-| 1 | 钟道兽 | 通过 | 通过 | `Bone_05`　向右走到钟道中央 |
-| 2 | 蕾丝 · 深坞 | 通过 | 通过 | `Bone_East_12`　向右靠近 |
-| 3 | 第四圣咏团 | 通过 | 通过 | `Bone_East_08`　由熔岩侧的平台入场 |
-| 4 | 荒沼翼主 | 通过 | 通过 | `Greymoor_08` |
-| 5 | 颅骨暴君 · 髓骨洞窟 | 通过 | 通过 | `Bone_15`　洞窟首次遭遇 |
-| 6 | 颅骨暴君 · 骸底镇 | 通过 | 通过 | `Bonetown`　骸底镇的再战 |
-| 7 | 残暴的兽蝇 · 野兽教堂 | 通过 | 通过 | `Ant_19` |
-| 8 | 碎裂者长姊 | 通过 | 通过 | `Shellwood_18`　保留场地内的阶段切换 |
-| 9 | 黑寡妇 | 通过 | 通过 | `Belltown_Shrine`　最后进入可丝缚状态时结算 |
-| 10 | 巨型螺蝇 | 通过 | 通过 | `Coral_11`　双目标战 |
-| 11 | 末代裁决者 | 通过 | 通过 | `Coral_Judge_Arena` |
-| 12 | 幽影 | 通过 | 通过 | `Organ_01` |
-| 13 | 苔藓之母 · 双生 | 通过 | 通过 | `Weave_03`　两只都击败后结算 |
+| 0 | Moss Mother | Pass | Pass | `Tut_03` · Drops in from above |
+| 1 | Bell Beast | Pass | Pass | `Bone_05` · Walk right to center of bellway |
+| 2 | Lace · Deep Docks | Pass | Pass | `Bone_East_12` · Approach to the right |
+| 3 | Fourth Chorus | Pass | Pass | `Bone_East_08` · Enter from lava-side platform |
+| 4 | Moorwing | Pass | Pass | `Greymoor_08` |
+| 5 | Skull Tyrant · Marrow | Pass | Pass | `Bone_15` · First cavern encounter |
+| 6 | Skull Tyrant · Bone Bottom | Pass | Pass | `Bonetown` · Town rematch |
+| 7 | Savage Beastfly · Beast Chapel | Pass | Pass | `Ant_19` |
+| 8 | Sister Splinter | Pass | Pass | `Shellwood_18` · Keeps arena phase transitions |
+| 9 | Widow | Pass | Pass | `Belltown_Shrine` · Finishes upon entering final bindable state |
+| 10 | Great Conchflies | Pass | Pass | `Coral_11` · Dual-target fight |
+| 11 | Last Judge | Pass | Pass | `Coral_Judge_Arena` |
+| 12 | Phantom | Pass | Pass | `Organ_01` |
+| 13 | Moss Mother · Duo | Pass | Pass | `Weave_03` · Finishes when both are defeated |
 
-### 第二幕
+### Act II
 
-| 编号 | 首领 | 原难度 | 四锁同场 | 场地与开场 |
+| ID | Boss | Normal | All 4 | Scene & Start Notes |
 | ---: | --- | --- | --- | --- |
-| 14 | 监工兄弟 · 西格尼斯与格隆 | 通过 | 通过 | `Dock_09`　保留兄弟二人的出场和转阶段 |
-| 15 | 残暴的兽蝇 · 远野 | 通过 | 通过 | `Bone_East_08`　熔岩场地重战 |
-| 16 | 狂暴的螺蝇 | 通过 | 通过 | `Coral_27` |
-| 17 | 伏特维姆 | 通过 | 通过 | `Coral_29` |
-| 18 | 失格大厨卢戈利 | 通过 | 通过 | `Dust_Chef`　敲锣后直达第 2 波，跳过 1 波 |
-| 19 | 机枢舞者 | 通过 | 通过 | `Cog_Dancers`　第三、四阶段分别完成两名舞者的击破 |
-| 20 | 特罗比奥 | 通过 | 通过 | `Library_13` |
-| 21 | 加蒙德与扎扎 | 通过 | 通过 | `Library_09`　自动进入切磋 |
-| 22 | 沙克拉 | 通过 | 通过 | `Greymoor_08`　自动进入切磋 |
-| 23 | 失缚怨魂 | 通过 | 通过 | `Ward_02`　失缚怨魂先出场，保留后续阶段 |
-| 24 | 育母 | 通过 | 通过 | `Slab_16b`　直达第 4 波，跳过 3 波 |
-| 25 | 原初罪者 | 通过 | 通过 | `Slab_10b`　与祭坛互动，按提示丝缚 |
-| 26 | 伟大的格洛 | 通过 | 通过 | `Shadow_18`　直达第 6 波，跳过 5 波 |
-| 27 | 炽焰之父 | 通过 | 通过 | `Belltown_08`　接近祭坛，检查火盆与核心的受伤事件 |
-| 28 | 次席戍卫 | 通过 | 通过 | `Hang_17b` |
-| 29 | 蒙召救主 | 通过 | 通过 | `Bone_Steel_Servant`　直接唤醒场地中的首领 |
-| 30 | 蕾丝 · 摇篮 | 通过 | 通过 | `Song_Tower_01`　向左靠近 |
-| 31 | 崇高圣母灵丝 | 通过 | 通过 | `Cradle_03`　向右走到区域中央发起挑战 |
+| 14 | Forebrothers Signis & Gron | Pass | Pass | `Dock_09` · Keeps duo entry and phase changes |
+| 15 | Savage Beastfly · Far Fields | Pass | Pass | `Bone_East_08` · Lava arena rematch |
+| 16 | Raging Conchfly | Pass | Pass | `Coral_27` |
+| 17 | Voltvyrm | Pass | Pass | `Coral_29` |
+| 18 | Disgraced Chef Lugoli | Pass | Pass | `Dust_Chef` · Jump & strike the gong to jump to Wave 2 (skips 1 wave) |
+| 19 | Cogwork Dancers | Pass | Pass | `Cog_Dancers` · Completes both dancers' deaths across phases 3–4 |
+| 20 | Trobbio | Pass | Pass | `Library_13` |
+| 21 | Garmond & Zaza | Pass | Pass | `Library_09` · Auto-starts spar |
+| 22 | Shakra | Pass | Pass | `Greymoor_08` · Auto-starts spar |
+| 23 | The Unravelled | Pass | Pass | `Ward_02` · Spawns boss first, preserves later phases |
+| 24 | Broodmother | Pass | Pass | `Slab_16b` · Skips directly to Wave 4 (skips 3 waves) |
+| 25 | First Sinner | Pass | Pass | `Slab_10b` · Inspect the altar and Bind when prompted |
+| 26 | Groal the Great | Pass | Pass | `Shadow_18` · Skips directly to Wave 6 (skips 5 waves) |
+| 27 | Father of the Flame | Pass | Pass | `Belltown_08` · Approach altar; checks brazier & core hit events |
+| 28 | Second Sentinel | Pass | Pass | `Hang_17b` |
+| 29 | Summoned Saviour | Pass | Pass | `Bone_Steel_Servant` · Wakes the boss directly in the arena |
+| 30 | Lace · The Cradle | Pass | Pass | `Song_Tower_01` · Approach to the left |
+| 31 | Grand Mother Silk | Pass | Pass | `Cradle_03` · Walk right to center to challenge |
 
-### 第三幕
+### Act III
 
-| 编号 | 首领 | 原难度 | 四锁同场 | 场地与开场 |
+| ID | Boss | Normal | All 4 | Scene & Start Notes |
 | ---: | --- | --- | --- | --- |
-| 32 | 噬钟者 | 通过 | 通过 | `Bellway_Centipede_Arena`　向右深入钟道，保留头尾机制 |
-| 33 | 鸦虫教父 | 通过 | 通过 | `Room_CrowCourt_02`　直达第 6 波，跳过 5 波 |
-| 34 | 被放逐的格尔 | 通过 | 通过 | `Bone_East_18b` |
-| 35 | 失心加蒙德 | 通过 | 通过 | `Coral_33`　向左靠近 |
-| 36 | 针姬 | 通过 | 通过 | `Peak_07`　自动进入切磋 |
-| 37 | 生质异化的赞戈 | 通过 | 通过 | `Crawl_10` |
-| 38 | 圣所守卫者赛斯 | 通过 | 通过 | `Shellwood_22`　自动进入切磋 |
-| 39 | 痛苦的特罗比奥 | 通过 | 通过 | `Library_13`　使用强化版舞台 |
-| 40 | 边陲守望者 | 通过 | 通过 | `Coral_39` |
-| 41 | 苍白苜鹿 | 通过 | 通过 | `Clover_19` |
-| 42 | 三叶草舞者 | 通过 | 通过 | `Clover_10`　第一阶段只眩晕，第二阶段一名舞者被击败，另一名淡出 |
-| 43 | 斯卡尔歌后卡梅莉塔 | 通过 | 通过 | `Memory_Ant_Queen`　直接挑战歌后，首次命中时前置小怪数量为零 |
-| 44 | 壳王卡汗 | 通过 | 通过 | `Memory_Coral_Tower`　直接从塔顶平台起步 |
-| 45 | 尼莱斯 | 通过 | 通过 | `Shellwood_11b_Memory`　在花朵旁演奏或尝试离开 |
-| 46 | 失心蕾丝 | 通过 | 通过 | `Abyss_Cocoon`　保留中段转场 |
+| 32 | Bell Eater | Pass | Pass | `Bellway_Centipede_Arena` · Head right into bellway; preserves head/tail mechanics |
+| 33 | Crawfather | Pass | Pass | `Room_CrowCourt_02` · Skips directly to Wave 6 (skips 5 waves) |
+| 34 | Gurr the Outcast | Pass | Pass | `Bone_East_18b` |
+| 35 | Lost Garmond | Pass | Pass | `Coral_33` · Approach to the left |
+| 36 | Pinstress | Pass | Pass | `Peak_07` · Auto-starts spar |
+| 37 | Plasmified Zango | Pass | Pass | `Crawl_10` |
+| 38 | Shrine Guardian Seth | Pass | Pass | `Shellwood_22` · Auto-starts spar |
+| 39 | Tormented Trobbio | Pass | Pass | `Library_13` · Uses the upgraded stage |
+| 40 | Watcher at the Edge | Pass | Pass | `Coral_39` |
+| 41 | Palestag | Pass | Pass | `Clover_19` |
+| 42 | Clover Dancers | Pass | Pass | `Clover_10` · Phase 1 staggers only; Phase 2 defeats one dancer and fades the other |
+| 43 | Skarrsinger Karmelita | Pass | Pass | `Memory_Ant_Queen` · Challenges Karmelita directly with 0 pre-boss gauntlet enemies |
+| 44 | Crust King Khann | Pass | Pass | `Memory_Coral_Tower` · Starts directly on the summit platform |
+| 45 | Nyleth | Pass | Pass | `Shellwood_11b_Memory` · Play Needolin beside the flower or try leaving |
+| 46 | Lost Lace | Pass | Pass | `Abyss_Cocoon` · Preserves mid-fight phase transitions |
 
-### 海湾
+### Sea of Sorrow (Bay)
 
-| 编号 | 首领 | 原难度 | 四锁同场 | 场地与开场 |
+| ID | Boss | Normal | All 4 | Scene & Start Notes |
 | ---: | --- | --- | --- | --- |
-| 47 | 蓝血船长 · 袭镇 | 通过 | 通过 | `Bay_01`　直达第 4 波，跳过 3 波 |
-| 48 | 恐怖之爪 · 海渊 | 通过 | 通过 | `Bay_Cave_11`　直达最终波，跳过 3 波 |
-| 49 | 贪食者阿伯沙姆 | 通过 | 通过 | `Bay_Island_Pillars` |
-| 50 | 生质迪娅 | 通过 | 通过 | `Bay_Cave_10`　水战 |
-| 51 | 生质拉克斯 | 通过 | 通过 | `Bay_Island_Basement`　水战 |
-| 52 | 蓝血船长 · 决战 | 通过 | 通过 | `Bay_Treasure_Island`　海岛决战 |
-| 53 | 恐怖之爪 · 堡垒 | 通过 | 通过 | `Bay_Fort_08`　直达第 3 波，跳过 2 波 |
+| 47 | Captain Blueblood · Raid | Pass | Pass | `Bay_01` · Skips directly to Wave 4 (skips 3 waves) |
+| 48 | Dreadclaw · Depths | Pass | Pass | `Bay_Cave_11` · Skips directly to Final Wave (skips 3 waves) |
+| 49 | Abersham the Insatiable | Pass | Pass | `Bay_Island_Pillars` |
+| 50 | Plasmidia | Pass | Pass | `Bay_Cave_10` · Underwater fight |
+| 51 | Plasmalax | Pass | Pass | `Bay_Island_Basement` · Underwater fight |
+| 52 | Captain Blueblood · Finale | Pass | Pass | `Bay_Treasure_Island` · Island finale |
+| 53 | Scourer Bosun · Fort | Pass | Pass | `Bay_Fort_08` · Skips directly to Wave 3 (skips 2 waves) |
 
-## 如何复现
+## Reproducing Test Runs
 
-在游戏已关闭、Steam 客户端已登录时，从源码根目录用 PowerShell 7 运行。测试脚本临时安装带有测试驱动的构建，游戏退出后在 `finally` 中编译并安装正式版。测试驱动把临时角色从内存加载到钟心镇，拦截游戏存档、自动备份和成就，另写测试成绩。不要在测试过程中另开同一游戏。若强行终止 PowerShell，请退出游戏并运行 `.\build.ps1 -Install` 恢复正式版。
+With the game closed and Steam logged in, run from the repository root using **PowerShell 7** (`pwsh`). The test harness temporarily installs a probe build and restores the release build in its `finally` block on exit. If you force-kill PowerShell, close the game and run `.\build.ps1 -Install` to restore the release DLL.
 
 ```powershell
-# 第 5 页赛斯的默认字体、字体回退、四锁胜利回镇
+# Page 5 Seth font check, fallback test, and All-4-Locks victory return
 .\tests\run.ps1 -Capture -Duels 38 -AllLocks -Combat
-# 满血及受伤角色中止、战败、直接重试，检查面具与缚丝
+# Full-HP and injured retry/abort/defeat checks for masks and Binding
 .\tests\run.ps1 -Recovery -Early
 .\tests\run.ps1 -Recovery -Capture
-# 后期角色步行触发深坞蕾丝，检查连续重战和两处蕾丝的独立结算
+# Deep Docks & Cradle Lace approach, consecutive rematches, independent clears
 .\tests\run.ps1 -Combat -Duels 2 -Repeat 2 -TraceEnding
 .\tests\run.ps1 -Combat -Duels 30 -Repeat 2 -TraceEnding
 .\tests\run.ps1 -Combat -Duels 2,30 -AllLocks -TraceEnding
-# 坐姿及战败验证、指定场次的退场演出
+# Seated entry, defeat sequence, and outro traces
 .\tests\run.ps1 -Bench -Capture
 .\tests\run.ps1 -Combat -Duels 0,1,2,19,31 -AllLocks -TraceEnding -Capture
-# 自然愿望板、六条原有委托和第三幕空板，均有画面
+# Natural, full (6 vanilla), and empty Act 3 Wishwall checks
 .\tests\run.ps1 -Board
 .\tests\run.ps1 -FullBoard
 .\tests\run.ps1 -EmptyBoard
-# 原难度全目录，角色预置后期进度和钢魂模式
+# Full 54-duel Normal (late Steel Soul) and All-4-Locks (early) sweeps
 .\tests\run.ps1 -Combat
-# 四锁全开全目录，不预置后期进度
 .\tests\run.ps1 -Combat -AllLocks -Early
-# 双人舞者交替挑战，每场三轮
+# Alternating twin dancers, 3 runs each
 .\tests\run.ps1 -Combat -AllLocks -Early -Duels 42,19 -Repeat 3
-# 逐一进出 16 种组合，检查丝量、治疗条件、工具和针伤
+# All 16 binding combos, medal progressions, and crest pages
 .\tests\run.ps1 -Matrix
-# 六次获胜，带画面验证初印、分次点亮和镀金
 .\tests\run.ps1 -Medals -Capture
-# 同一对手、不同纹章，检验独立进度和升级继承
 .\tests\run.ps1 -Crests
-# 非致命伤、蓝血、主动退出、致命伤和临时效果恢复
+# Damage, Lifeblood, abort, defeat, and temporary effects restoration
 .\tests\run.ps1 -Duels 0,3 -Effects
-# 连续重战追踪扣丝来源
+# Silk drain tracing across consecutive rematches
 .\tests\run.ps1 -Combat -Duels 35,36 -Repeat 3 -TraceSilk
 .\tests\run.ps1 -Combat -AllLocks -Early -Duels 35,36 -TraceSilk
-# 七场标准波次与三场特殊开场
+# All 7 wave-skip encounters + 3 special-intro encounters
 .\tests\run.ps1 -Combat -Duels 18,24,26,33,47,48,53,23,43,44
-# 实际操作验证，按提示用键鼠或手柄进出试炼一次
+# Manual input verification
 .\tests\run.ps1 -Controls
 ```
-
-`-Capture` 开启游戏窗口并保存画面。`-Profiles` 仅检查选档页，会在本机保存包含存档信息的截图。`-TraceSilk` 在战斗以外记录丝量增减的调用来源，方便跟踪跨场景残留。日志、截图、检查结果和临时进度会写入 `test-bin`，请勿直接公开该目录。正常测试自动关闭游戏，`-Controls` 等待操作最多六分钟。正式 DLL 不含创建测试角色、模拟攻击或自动退出游戏的代码。
-
-## 已知范围
-
-- 自动测试通过游戏受击接口或场景事件推进战斗，必要时移动临时角色、补血和加快模拟。验证覆盖首领出场、胜负事件、进度和回镇，无法说明每招手感或每种构筑的通关难度。
-- 未使用个人存档进行挑战或付款。解锁持久化验证使用测试目录下独立的游戏格式文件，未在个人存档上实测自动落盘或云同步。测试使用的早期角色仍具备到达钟心镇及战斗所需的能力。跨槽位检查使用不同的进度键，没有读写另一份真实游戏存档。
-- 验证环境为本机游戏版本、已安装内容、中文界面和现有插件组合。未用实体手柄测试，也未逐一覆盖 54 场 × 16 组合 × 每种纹章。

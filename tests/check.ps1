@@ -8,45 +8,45 @@ param(
 $ErrorActionPreference = 'Stop'
 $lines = Get-Content -LiteralPath "$Log.checks" -Encoding UTF8
 $issues = [System.Collections.Generic.List[string]]::new()
-if ($lines[-1] -ne 'DONE') { $issues.Add('测试进程没有运行完毕') }
-if (-not ($lines -match '^home .*prompt=True bench=False .*interact=True')) { $issues.Add('入口不可用') }
+if ($lines[-1] -ne 'DONE') { $issues.Add('Test run did not finish') }
+if (-not ($lines -match '^home .*prompt=True bench=False .*interact=True')) { $issues.Add('Bench prompt unavailable') }
 $lines -match '^(missing |menu .*failed|entry failed|rating failed|Save guard callback failed|trial #)' |
     ForEach-Object { $issues.Add($_) }
-# 回镇后恢复控制再等 0.4 秒，CrossSceneWalker 会自然更新这三项。恢复当帧必须逐字段完全一致。
+# After regaining control in town and waiting 0.4s, CrossSceneWalker naturally updates these three fields; restoration frame itself must match field-for-field.
 $lines -match '^diff #' | Where-Object { $_ -notmatch '^diff #\d+ scene=True (?:FisherWalker(?:Timer|Direction|IdleTimeLeft)(?:,|$))*$' } |
     ForEach-Object { $issues.Add($_) }
 foreach ($id in $Duels) {
     $row = @($lines -match "^return #$id ")
     if ($row.Count -ne $Repeat -or ($row -notmatch 'input=True restored=True .*prompt=True bench=False interact=True')) {
-        $issues.Add("第 $id 场返回检查失败 $row")
+        $issues.Add("Duel #$id return check failed: $row")
     }
-    if (@($lines -match "^diff #$id ").Count -ne $Repeat) { $issues.Add("第 $id 场缺少数据对比") }
-    if (@($lines -match "^snapshot #$id player=True scene=True$").Count -ne $Repeat) { $issues.Add("第 $id 场未完整恢复快照") }
+    if (@($lines -match "^diff #$id ").Count -ne $Repeat) { $issues.Add("Duel #$id missing data diff") }
+    if (@($lines -match "^snapshot #$id player=True scene=True$").Count -ne $Repeat) { $issues.Add("Duel #$id did not fully restore snapshot") }
     if ($lines -match '^effects #' -and (!($lines -match "^void #$id active=True$") -or !($lines -match "^clean #$id blue=0 life=False maggot=False quick=False nail=None$") -or
         !($lines -match "^effects #$id blue=9 life=True maggot=True quick=True nail=Fire$"))) {
-        $issues.Add("第 $id 场角色临时效果未正确隔离或恢复")
+        $issues.Add("Duel #$id temporary hero effects were not isolated or restored properly")
     }
-    if ($Combat -and ($row -notmatch '挑战成功')) { $issues.Add("第 $id 场未判定胜利") }
-    # 炽焰之父用火盆和核心的受伤事件推进。其余场次都应实际命中场上的敌人。
-    if ($Combat -and $id -ne 27 -and @($lines -match "^combat #$id count=[1-9]\d* result=挑战成功$").Count -ne $Repeat) {
-        $issues.Add("第 $id 场缺少有效攻击与胜利事件")
+    if ($Combat -and ($row -notmatch 'Victory')) { $issues.Add("Duel #$id did not record Victory") }
+    # Father of the Flame progresses via brazier/core damage events; all other duels must strike the boss object directly.
+    if ($Combat -and $id -ne 27 -and @($lines -match "^combat #$id count=[1-9]\d* result=Victory$").Count -ne $Repeat) {
+        $issues.Add("Duel #$id missing valid hits or Victory event")
     }
     $resources = if ($AllLocks) { 'hp=5 silk=9' } else { 'hp=9 silk=18' }
-    if (@($lines -match "^arrival #$id .*$resources ").Count -ne $Repeat) { $issues.Add("第 $id 场入场生命或丝数错误") }
-    if (!$Combat -and $id -ne 3 -and $row[0] -notmatch '已中止') { $issues.Add("第 $id 场应正常中止") }
+    if (@($lines -match "^arrival #$id .*$resources ").Count -ne $Repeat) { $issues.Add("Duel #$id wrong starting HP or Silk") }
+    if (!$Combat -and $id -ne 3 -and $row[0] -notmatch 'Aborted') { $issues.Add("Duel #$id should have aborted cleanly") }
 }
 if (!$Combat -and $Duels -contains 0) {
     $maxHP = if ($AllLocks) { 5 } else { 9 }
     foreach ($check in @("^normal $maxHP->$($maxHP-1)$", "^blue health=$($maxHP-2) blue=0 hits=2$")) {
-        if (-not ($lines -match $check)) { $issues.Add("难度检查未通过 $check") }
+        if (-not ($lines -match $check)) { $issues.Add("Damage check failed: $check") }
     }
 }
-if (!$Combat -and $Duels -contains 3 -and (!($lines -match '^knockout hp=1 result=挑战失败$') -or !($lines -match '^return #3 .*挑战失败'))) {
-    $issues.Add('普通致命伤未被拦截')
+if (!$Combat -and $Duels -contains 3 -and (!($lines -match '^knockout hp=1 result=Defeat$') -or !($lines -match '^return #3 .*Defeat'))) {
+    $issues.Add('Normal fatal hit was not intercepted')
 }
 if ($Combat) {
     if ($lines -match '^outro #') {
-        # 记录到退场状态以后才允许开始回程，黑幕须完全覆盖画面。
+        # Only allow return after recording the outro state; black veil must cover the screen completely.
         $endings = @{
             0 = 'track=Mossbone Mother Corpse\(Clone\)/Blow'
             1 = 'track=Bone Beast Corpse\(Clone\)/(?:End Pause|End)'
@@ -56,13 +56,13 @@ if ($Combat) {
         }
         foreach ($id in $Duels) {
             $ends = @($lines -match "^outro-fade #$id .*veil=1 ")
-            if ($ends.Count -ne $Repeat) { $issues.Add("第 $id 场回程前黑幕未完成") }
+            if ($ends.Count -ne $Repeat) { $issues.Add("Duel #$id fade veil did not finish before return") }
             if ($endings.ContainsKey($id) -and !($lines -match "^outro #$id .*$($endings[$id])")) {
-                $issues.Add("第 $id 场未观察到退场动作 $($endings[$id])")
+                $issues.Add("Duel #$id did not observe outro state $($endings[$id])")
             }
         }
     }
-    # 空场时没有胜利文件，仍要报告上面的入场错误。
+    # When no wins occur, no progress file is written, but still report entry failures above.
     $progress = @{}
     if (Test-Path -LiteralPath "$Log.progress.json") {
         $progress = Get-Content -LiteralPath "$Log.progress.json" -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
@@ -70,7 +70,7 @@ if ($Combat) {
     $page = $progress['5/Hunter']
     $mask = if ($AllLocks) { 32768 } else { 1 }
     if ($progress.Count -ne 1 -or $page.Count -ne $Duels.Count -or @($page.Values | Where-Object { $_ -ne $mask }).Count) {
-        $issues.Add("磁盘上应有 $($Duels.Count) 条独立通关记录，组合掩码均为 $mask")
+        $issues.Add("Expected $($Duels.Count) progress entries on disk with mask $mask")
     }
     $waves = @{
         18 = '2','Roachkeeper Chef (1)'
@@ -86,34 +86,34 @@ if ($Combat) {
         $wave, $name = $waves[$id]
         $boss = [regex]::Escape($name)
         if (-not ($lines -match "^waves #$id .*ordered=Wave $wave$") -or -not ($lines -match "^strike #$id $boss \(")) {
-            $issues.Add("第 $id 场没有直接进入 $name 所在的 Wave $wave")
+            $issues.Add("Duel #$id did not skip straight to $name at Wave $wave")
         }
     }
     if ($Duels -contains 23 -and !($lines -match '^strike #23 Conductor Boss .*boss=Boss Phase 1$')) {
-        $issues.Add('失缚怨魂首个目标应为首领本体')
+        $issues.Add('The Unravelled first target should be the boss body')
     }
     if ($Duels -contains 19 -and (@($lines -match '^dancer #19 .*shared=Dancer Death phase=3$').Count -lt $Repeat -or
         @($lines -match '^dancer #19 .*shared=Dancer Death phase=4$').Count -lt $Repeat)) {
-        $issues.Add('机枢舞者应完成两名舞者各自的死亡阶段')
+        $issues.Add('Cogwork Dancers should complete both dancers death phases')
     }
     if ($Duels -contains 42 -and (@($lines -match '^dancer #42 .*dead=False .*shared=Dancers Stunned phase=1$').Count -lt $Repeat -or
         @($lines -match '^dancer #42 .*dead=True .*shared=Dancer Death phase=2$').Count -lt $Repeat)) {
-        $issues.Add('三叶草舞者应在眩晕后进入第二阶段并触发真实死亡')
+        $issues.Add('Clover Dancers should stagger in phase 1 and die in phase 2')
     }
     if ($Duels -contains 42 -and $Repeat -ge 2 -and
         (!($lines -match '^dancer #42 Dancer A dead=True') -or !($lines -match '^dancer #42 Dancer B dead=True'))) {
-        $issues.Add('交替复测未覆盖两种舞者结算顺序')
+        $issues.Add('Alternating repeats did not cover both Dancer A and Dancer B kill order')
     }
     if ($Duels -contains 43 -and !($lines -match '^queen waves=0$')) {
-        $issues.Add('卡梅莉塔首次受到攻击时不应有前置波次敌人')
+        $issues.Add('Skarrsinger Karmelita should have 0 gauntlet enemies on first hit')
     }
     if ($Duels -contains 44 -and !($lines -match '^arrival #44 \([\d.]+, 55\d\.')) {
-        $issues.Add('壳王卡汗的起点不在塔顶平台')
+        $issues.Add('Crust King Khann did not start at the top platform')
     }
 } elseif (Test-Path -LiteralPath "$Log.progress.json") {
-    $issues.Add('中止或失败不应产生进度文件')
+    $issues.Add('Aborted or defeated runs should not create a progress file')
 }
 $errorsInGame = Select-String -LiteralPath $Log -Pattern 'Exception:|Could not find ground|Attempt to get BellheartProbe|Count did not match.*MapperLeavePreviousLocations|Unable to load font face|No Font Asset has been assigned' | Select-Object -First 12
 foreach ($line in $errorsInGame) { $issues.Add($line.Line) }
 if ($issues.Count) { throw ($issues -join [Environment]::NewLine) }
-Write-Output "通过 $($Duels.Count * $Repeat) 场入口、回镇及状态恢复检查。模拟胜利 $(@($lines -match '^return .*挑战成功').Count) 场。"
+Write-Output "Passed $($Duels.Count * $Repeat) entry, town return, and restore checks. Simulated victories: $(@($lines -match '^return .*Victory').Count)."

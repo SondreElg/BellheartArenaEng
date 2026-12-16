@@ -12,7 +12,7 @@ namespace BellheartArena
             float start = Time.time;
             var last = "";
             int photo = 0;
-            float[] times = result == "挑战失败" ? new[] { .24f, .65f, 1.25f, 1.85f, 2.45f, 3.2f, 4f } :
+            float[] times = result == "Defeat" ? new[] { .24f, .65f, 1.25f, 1.85f, 2.45f, 3.2f, 4f } :
                 new[] { 1f, 3.8f, 4.7f, 5.25f, 6.6f, 7.18f };
             while (phase == Phase.Fighting)
             {

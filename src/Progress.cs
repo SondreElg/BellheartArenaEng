@@ -8,7 +8,7 @@ using Binding = BossSequenceController.ChallengeBindings;
 
 namespace BellheartArena
 {
-    // 每个对手记录全部 16 种组合。分开解开四枚印记不会被误判为四锁同场。
+    // Store all 16 binding combinations per opponent so earning four bindings separately is never mistaken for an all-at-once clear.
     internal readonly struct Medal
     {
         internal readonly int Clears;
@@ -47,7 +47,7 @@ namespace BellheartArena
 
         static string CrestKey(int slot, string crest)
         {
-            // 猎手、远航者的升级形态有各自的内部 ID，目录中仍算同一枚纹章。
+            // Upgraded Hunter and Seafarer crests have separate internal IDs; share the base crest's progress page.
             if (crest is "Hunter_v2" or "Hunter_v3") crest = "Hunter";
             if (crest == "Seafarer_v2") crest = "Seafarer";
             return slot + "/" + crest;
@@ -64,9 +64,9 @@ namespace BellheartArena
             }
             catch (Exception ex)
             {
-                // 不用空进度覆盖已有文件。
+                // Do not overwrite an existing file with empty progress.
                 unreadable = true;
-                saveWarning = "试炼记录读取失败，本次记录仅在游戏内保留";
+                saveWarning = "Failed to read arena progress; new records will only persist this session";
                 Logger.LogError(ex);
             }
         }
@@ -77,11 +77,15 @@ namespace BellheartArena
             slotNumber = GM.profileID;
             string id = GM.playerData.CurrentCrestID;
             var crest = ToolItemManager.GetCrestByName(id);
+            string crestName = crest ? (string)crest.DisplayName : null;
             crestTitle = id switch
             {
-                "Cursed" => "诅咒状态",
-                "Cloakless" => "无披风状态",
-                _ => crest ? crest.DisplayName + "纹章" : id
+                "Cursed" => "Cursed State",
+                "Cloakless" => "Cloakless State",
+                _ => !string.IsNullOrEmpty(crestName)
+                    ? (crestName.EndsWith("Crest", StringComparison.OrdinalIgnoreCase)
+                        ? crestName : crestName + " Crest")
+                    : id
             };
             SelectPage(CrestKey(slotNumber, id));
         }
@@ -119,7 +123,7 @@ namespace BellheartArena
             }
             catch (Exception ex)
             {
-                saveWarning = "试炼记录写入失败，本次记录暂存在内存";
+                saveWarning = "Failed to save arena progress; records kept in memory only";
                 Logger.LogError(ex);
             }
         }

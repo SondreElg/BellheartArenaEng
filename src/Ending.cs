@@ -8,7 +8,7 @@ namespace BellheartArena
 {
     internal sealed partial class Arena
     {
-        // 首领被击败时往往已经移除本体，后续的蒸汽、爆开、着地和离场由另一个对象播放。
+        // Bosses often destroy their combat object on defeat while a separate corpse/FX object plays steam, bursts, landing, and exit.
         GameObject endingActor;
         tk2dSpriteAnimator endingAnimation;
         PlayMakerFSM endingControl;
@@ -19,7 +19,7 @@ namespace BellheartArena
 
         static void DeathActor(EnemyDeathEffects __instance, GameObject __result)
         {
-            if (!Fighting || !__result || !__instance || (self.result != null && self.result != "挑战成功")) return;
+            if (!Fighting || !__result || !__instance || (self.result != null && self.result != "Victory")) return;
             string name = __instance.name;
             var d = self.duel;
             if (name == d.Target || (d.Room is "Weave_03" or "Clover_10" or "Cog_Dancers" && name.StartsWith(d.Target)))
@@ -50,7 +50,7 @@ namespace BellheartArena
         {
             if (!Fighting || result != null) return;
             result = message;
-            if (message == "挑战成功")
+            if (message == "Victory")
             {
                 RecordVictory();
                 if (!endingActor) WatchActor(GameObject.Find(duel.Target));
@@ -68,8 +68,8 @@ namespace BellheartArena
                 (clip.wrapMode == tk2dSpriteAnimationClip.WrapMode.Once ||
                  clip.wrapMode == tk2dSpriteAnimationClip.WrapMode.LoopSection && endingAnimation.CurrentFrame < clip.loopStart))
                 return true;
-            // 循环播放的动作也可能属于离场演出的一环，例如落地后等待起跳。
-            // 只看本次生成的退场对象，避免把首领本体战斗或待机中的循环当作演出。
+            // Looping animations can still belong to an exit sequence (e.g., waiting after landing to jump away).
+            // Only track the spawned death actor so idle or combat loops on the boss body are not treated as an outro.
             if (!watchingCorpse || !endingControl || !endingControl.isActiveAndEnabled ||
                 state is "End Pause" or "Jump Away" or "Idle" or "End") return false;
             var current = endingControl.Fsm.ActiveState;
@@ -81,7 +81,7 @@ namespace BellheartArena
 
         bool VictoryFinished()
         {
-            // 演出用游戏时间，命中顿帧和慢动作不应消耗动画时长。剧情分支可能永久等待交互。
+            // Use scaled game time so hitstop/slowmo do not eat animation time; story branches can also wait forever for input.
             if (sinceResult > 18 || elapsed >= 12 || (elapsed > .4f && TogglePressed)) return true;
             var state = endingControl ? endingControl.ActiveStateName : "";
             var scene = finale ? finale.ActiveStateName : "";
@@ -90,7 +90,7 @@ namespace BellheartArena
             if (elapsed < lastMotion + .65f) return false;
             switch (duel.Room)
             {
-                // 这两场在爆开后还有一次完整的潜入或跃离动作。
+                // These two encounters have a full burrow or leap-away animation after bursting.
                 case "Bone_05":
                     return watchingCorpse ? !present || state is "End Pause" or "End" : elapsed >= 8;
                 case "Bone_East_12":
@@ -98,7 +98,7 @@ namespace BellheartArena
                 case "Cog_Dancers":
                     return (scene == "End" && elapsed > 1.35f) || elapsed > 5;
                 case "Cradle_03":
-                    // 落地之后是需要玩家操作的主线结局。
+                    // After landing, vanilla waits for player input to trigger the main story ending.
                     return (scene == "Disappear" && elapsed > 4.3f) || elapsed > 7;
             }
             if ((present && state is "Steam" or "Stagger" or "Submerge" or "Air" or "Air 2" or "Death Steam") ||
@@ -108,11 +108,11 @@ namespace BellheartArena
                 return elapsed >= 1.6f;
             if (watchingCorpse && (!present || state is "Blow" or "End" or "Idle"))
                 return elapsed >= 1.6f && elapsed >= lastMotion + 1.45f;
-            // 部分场景用纯粒子或独立的剧情控制器，无法从敌人动画器读取结束事件。
+            // Some scenes use pure particles or independent story controllers without readable animator exit events.
             return elapsed >= 5.4f;
         }
 
-        // 只播放游戏自带的落败演出。真正的 Die 协程还会创建茧、清空念珠并通知主线死亡。
+        // Play only the game's memory defeat sequence; the real Die coroutine spawns a cocoon, clears rosaries, and triggers story death.
         void PlayDefeat()
         {
             Hero.CancelDamageRecoil();
@@ -146,19 +146,19 @@ namespace BellheartArena
                     Hero.HazardRespawnReset();
                     Hero.cState.hazardRespawning = false;
                 }
-                if (result == "挑战成功" && !VictoryFinished()) return;
-                if (result == "挑战失败")
+                if (result == "Victory" && !VictoryFinished()) return;
+                if (result == "Defeat")
                 {
                     if (elapsed < .12f && sinceResult < 1f) return;
                     if (defeatEndsAt == 0) PlayDefeat();
-                    // 让黑幕和原生记忆消散的收尾重合，避免连续两次黑场。
+                    // Align the black veil with the end of the memory-dissipation sequence to avoid a double fade.
                     if (elapsed < defeatEndsAt - DefeatFade && sinceResult < 9f) return;
                 }
                 fading = true;
                 GM.playerData.disablePause = true;
                 Hero.RelinquishControl();
             }
-            float duration = result == "挑战失败" ? DefeatFade : result == "挑战成功" ? .55f : .25f;
+            float duration = result == "Defeat" ? DefeatFade : result == "Victory" ? .55f : .25f;
             veil = Mathf.MoveTowards(veil, 1, Time.unscaledDeltaTime / duration);
             if (veil < 1 || (elapsed < defeatEndsAt && sinceResult < 9f)) return;
             if (hiddenHero) hiddenHero.forceRenderingOff = false;
