@@ -6,7 +6,7 @@ Revisit a fight from the Bellhart bench in *Hollow Knight: Silksong*. Practice w
 
 **The mod interface is translated into English.** Once unlocked, the list shows all 54 encounters, including rematches, duos, sparring partners and seven encounters from the Sea of Sorrow update. Expect late-game spoilers.
 
-![The arena showing a gilded four-binding victory against Moss Mother](https://raw.githubusercontent.com/HsJohnY/BellheartArena/v1.2.0/docs/images/arena.png)
+![The arena showing a gilded four-binding victory against Moss Mother](docs/images/arena.png)
 
 ## Install
 
