@@ -66,5 +66,3 @@ The mod code, documentation and original UI ornaments are available under the [M
 
 - **[HsJohnY](https://github.com/HsJohnY)** — Creator of the original [BellheartArena](https://github.com/HsJohnY/BellheartArena) mod (gameplay design, playtesting, and direction).
 - **bruh777x** — English translation fork (translated UI, boss roster, Wishwall text, build/test scripts, documentation, and English font/layout adjustments).
-
-All mod code, documentation, and original UI ornaments are licensed under the [MIT License](LICENSE).
