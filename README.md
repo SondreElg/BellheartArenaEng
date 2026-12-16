@@ -1,4 +1,4 @@
-﻿# Bellheart Arena 1.2.3
+﻿# Bellheart Arena 1.2.4e
 
 [Releases](https://github.com/HsJohnY/BellheartArena/releases) · [Report an issue](https://github.com/HsJohnY/BellheartArena/issues)
 
@@ -13,7 +13,7 @@ Revisit a fight from the Bellhart bench in *Hollow Knight: Silksong*. Practice w
 Tested on Windows with the Steam build **1.1.33339** and **BepInEx 5.4.23.2 x64**. Other builds and platforms are untested. Back up your saves and any existing arena records first.
 
 1. Close the game. If needed, extract [BepInEx_win_x64_5.4.23.2.zip](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.2) next to the game executable, run the game once, then exit.
-2. Open `BellheartArena-1.2.3.zip` and merge its `BepInEx` folder into the game directory.
+2. Open `BellheartArena-1.2.4.zip` and merge its `BepInEx` folder into the game directory.
 3. Check that the plugin is at `BepInEx/plugins/BellheartArena/BellheartArena.dll`. Keep a single copy of the DLL.
 
 To update or uninstall, exit the game and replace or remove that DLL. The unlock and arena records will remain.
