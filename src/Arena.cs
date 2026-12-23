@@ -349,10 +349,12 @@ namespace BellheartArena
             if (result == null)
             {
                 SkipIntro();
+                WatchRevival();
                 // Multi-phase fights cannot judge victory by the first zero-HP event; watch the finale controller state.
                 if (duel.Won?.Invoke(GM.playerData) == true || (finale && Finished(duel.Room, finale.ActiveStateName)))
                     End("Victory");
-                else if (TogglePressed) End("Aborted");
+                // A held victory (see VictoryHeld) can keep signalling all phase long, so abort must still be checked.
+                if (result == null && TogglePressed) End("Aborted");
             }
             if (result != null) AdvanceEnding();
         }
@@ -429,6 +431,9 @@ namespace BellheartArena
             Pre(typeof(HeroController), "Die", nameof(PreventDeath));
             var die = AccessTools.GetDeclaredMethods(typeof(HealthManager)).Where(m => m.Name == "Die").OrderByDescending(m => m.GetParameters().Length).First();
             h.Patch(die, postfix: new HarmonyMethod(typeof(Arena), nameof(Died)));
+            // Send-event actions are how finale FSMs pass on the boss's death; other mods may skip them to add a phase.
+            foreach (var action in new[] { typeof(HutongGames.PlayMaker.Actions.SendEventByName), typeof(HutongGames.PlayMaker.Actions.SendEvent) })
+                h.Patch(AccessTools.DeclaredMethod(action, "OnEnter"), postfix: new HarmonyMethod(typeof(Arena), nameof(DeathAction)));
             h.Patch(AccessTools.Method(typeof(EnemyDeathEffects), "EmitCorpse"),
                 postfix: new HarmonyMethod(typeof(Arena), nameof(DeathActor)));
         }

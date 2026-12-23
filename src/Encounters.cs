@@ -257,10 +257,16 @@ namespace BellheartArena
             }
         }
 
-        static void Died(HealthManager __instance)
+        static void Died(HealthManager __instance, bool __runOriginal)
         {
             if (!Fighting) return;
             var d = self.duel;
+            if (!__runOriginal)
+            {
+                // Another mod cancelled the boss's death, likely to start an added phase.
+                if (__instance.name.StartsWith(d.Target) && self.result == null) self.DeferVictory();
+                return;
+            }
             if (d.Room == "Clover_10")
             {
                 // Clover Dancers only kill one partner at the end while the other receives FADE AWAY; the slain partner's local FSM disables.
@@ -280,7 +286,8 @@ namespace BellheartArena
                 if (__instance.name != d.Target) return;
                 bool specialDeath = d.Target is "Bone Flyer Giant" or "Phantom" or "Lace Boss2 New"
                     or "Trobbio" or "Tormented Trobbio" or "Flower Queen Boss" or "Blue Angel";
-                if (!__instance.isDead && !(specialDeath && __instance.hp <= 0)) return;
+                // After an added phase, special-death bosses may never set isDead, so a later zero-HP death counts too.
+                if (!__instance.isDead && !((specialDeath || self.deathDeferred) && __instance.hp <= 0)) return;
             }
             self.End("Victory");
         }

@@ -53,6 +53,8 @@ The arena skips the opening enemy waves in supported fights. Mid-fight summons a
 
 The mod uses temporary player and scene data during a trial. It blocks normal saving, achievements and permanent death during the attempt and restores your previous state on return. Loot and story changes stay in the trial. Other mods can still modify gameplay or save files.
 
+If another mod cancels a boss's death to add a phase (for example Blueblood Phase 2), the trial keeps going until the boss returns and is defeated again. If the extra phase never starts, press F8 to leave.
+
 Arena progress is stored in `BepInEx/config/BellheartArena.progress.json` by save slot, crest and encounter. Reusing a slot can show the previous character's marks. Moving this file resets arena records for **all** slots. Close the game before managing it.
 
 The panel in the top-right corner during a fight shows HP, Silk, bindings and hits. To turn it on or off for all saves, choose **Fight Panel** in the arena menu or press **H** / **X**. The choice is saved as `ShowFightPanel` in `BepInEx/config/local.silksong.bellheartarena.cfg`.

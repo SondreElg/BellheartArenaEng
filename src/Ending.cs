@@ -1,4 +1,5 @@
 using GlobalEnums;
+using HutongGames.PlayMaker;
 using UnityEngine;
 #if ARENA_PROBE
 using System.Linq;
@@ -16,10 +17,50 @@ namespace BellheartArena
         float elapsed, sinceResult, defeatEndsAt, lastMotion, veil, revealAt;
         const float DefeatFade = .65f;
         bool fading, watchingCorpse;
+        // Mods that add phases (e.g., Blueblood Phase 2) can skip the boss's death action and later restore its HP.
+        // Their transitions can also set vanilla win flags or finale states at varying times (e.g., only when dialogue plays),
+        // so after a cancelled death, no signal counts until the boss has come back and is down again.
+        HealthManager bossHealth;
+        bool deathDeferred, bossRevived;
+
+        static void DeathAction(FsmStateAction __instance, bool __runOriginal)
+        {
+            if (!__runOriginal && Fighting && self.result == null && self.finale && __instance.Fsm == self.finale.Fsm)
+                self.DeferVictory();
+        }
+
+        void DeferVictory()
+        {
+            if (!deathDeferred) Logger.LogInfo("Boss death was cancelled by another mod; waiting for its next phase");
+            deathDeferred = true;
+            bossRevived = false;
+        }
+
+        bool BossDown()
+        {
+            if (!bossHealth) bossHealth = GameObject.Find(duel.Target)?.GetComponent<HealthManager>();
+            return !bossHealth || bossHealth.hp <= 0 || bossHealth.isDead;
+        }
+
+        // Polled every frame so a revival is seen even when no victory signal fires during the transition.
+        void WatchRevival()
+        {
+            if (!deathDeferred || bossRevived || BossDown()) return;
+            bossRevived = true;
+            Logger.LogInfo("Boss returned for another phase");
+        }
+
+        bool VictoryHeld()
+        {
+            if (!deathDeferred) return false;
+            WatchRevival();
+            return !bossRevived || !BossDown();
+        }
 
         static void DeathActor(EnemyDeathEffects __instance, GameObject __result)
         {
-            if (!Fighting || !__result || !__instance || (self.result != null && self.result != "Victory")) return;
+            if (!Fighting || !__result || !__instance || (self.result != null && self.result != "Victory") ||
+                (self.deathDeferred && !self.bossRevived)) return;
             string name = __instance.name;
             var d = self.duel;
             if (name == d.Target || (d.Room is "Weave_03" or "Clover_10" or "Cog_Dancers" && name.StartsWith(d.Target)))
@@ -42,14 +83,17 @@ namespace BellheartArena
             endingAnimation = null;
             endingActor = null;
             endingControl = null;
+            bossHealth = null;
+            deathDeferred = bossRevived = false;
             elapsed = sinceResult = defeatEndsAt = lastMotion = veil = revealAt = 0;
             fading = watchingCorpse = false;
         }
 
         void End(string message)
         {
-            if (!Fighting || result != null) return;
+            if (!Fighting || result != null || (message == "Victory" && VictoryHeld())) return;
             result = message;
+            if (message == "Victory" && deathDeferred) Logger.LogInfo("Boss defeated after its added phase");
             if (message == "Victory")
             {
                 RecordVictory();
