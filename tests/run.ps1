@@ -1,7 +1,7 @@
 # Run hardware regression tests on the local Steam build, then build and install the release DLL on exit.
 param(
     [string]$Game = (Get-ItemPropertyValue -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 1030300' -Name InstallLocation -ErrorAction SilentlyContinue),
-    [ValidateRange(0,53)] [int[]]$Duels = (0..53),
+    [ValidateRange(0,99)] [int[]]$Duels = (0..53),
     [ValidateRange(1,10)] [int]$Repeat = 1,
     [switch]$Combat,
     [switch]$AllLocks,

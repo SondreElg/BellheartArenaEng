@@ -34,6 +34,7 @@ To update or uninstall, exit the game and replace or remove that DLL. The unlock
 | Clear bindings | 0 | Y |
 | Start | Enter | A |
 | Toggle the in-fight panel | H | X |
+| Switch boss mods for this fight | 5 to 9 or click | Right stick left / right to choose, up / down to switch |
 | Close the menu | Esc or F8 | B |
 
 ## Bindings and marks
@@ -48,6 +49,41 @@ To update or uninstall, exit the game and replace or remove that DLL. The unlock
 Win without bindings to light the central bell. A win with bindings lights the corresponding symbols. You can collect the four symbols over multiple runs. Only a victory with all four active in one fight gilds the mark.
 
 The arena skips the opening enemy waves in supported fights. Mid-fight summons and phase changes remain. Some fights still require approaching the boss, striking a gong or interacting with an altar. See the [encounter list and validation notes](VALIDATION.md) for specific starting conditions and test coverage.
+
+## Boss mods
+
+The first time you open the menu, the arena checks the other installed plugins for mentions of a boss's object name, such as `Silk Boss` for Grand Mother Silk. Matching mods are listed under **Boss Mods** for that fight and are all on by default. Switch a mod off to fight the boss without it. The choice is saved per fight as `Disabled` in `BepInEx/config/local.silksong.bellheartarena.cfg`. Marks are shared regardless of which mods are on.
+
+Switching a mod off removes its Harmony patches for the length of the trial and restores them on return. Changes a mod makes in other ways, for example in scene-load events or its own `Update`, keep running. A mod without Harmony patches is shown without On/Off and stays on. Detection can miss mods that build names at runtime and can list mods that only mention the boss in passing.
+
+### Extra entries
+
+Some boss mods add a variant that their mod starts itself. When the arena knows how to start it, the variant appears as its own entry labelled **Mod**, with its own marks and the same per-mod switches:
+
+- **Grand Mother Silk (Dream)**, from AnySilkBoss. Normally you reach it by playing the Elegy of the Deep in `Cradle_03_Destroyed`. The arena takes you there and asks AnySilkBoss to start the dream directly. AnySilkBoss then runs the fight in its own copy of `Cradle_03` and stays on for this entry. The win counts when AnySilkBoss starts its victory sequence; it can play out before the return, or you can skip it with the menu key. Its own death retry stays off, since an arena defeat ends the trial first.
+
+Other variants and fully custom bosses can't be detected automatically. A plugin's code doesn't reveal where its boss appears, how it's triggered or how it's won. To add them as separate entries, create `BepInEx/config/BellheartArena.custom.json`:
+
+```json
+[
+  { "Name": "Grand Mother Silk (Silk Goddess)", "Room": "Cradle_03", "Target": "Silk Boss", "Requires": "SilkGoddess" },
+  { "Name": "My Custom Boss", "Room": "Bone_East_08", "Target": "Custom Boss", "Act": 1, "X": 40, "Y": 12,
+    "Requires": "com.example.customboss", "Flags": { "defeatedBoneFlyerGiant": false } }
+]
+```
+
+| Field | Meaning |
+| --- | --- |
+| `Name` | Name shown in the list. |
+| `Room` | Scene name to load. |
+| `Target` | Name of the boss object. A defeat of an object whose name starts with this ends a fully custom fight. |
+| `Requires` | Optional plugin GUID. The entry is hidden when that plugin isn't loaded, and that mod can't be switched off for this entry. |
+| `Act`, `X`, `Y` | Optional act (1 to 3, or 4 for the bay) and arrival point. The act defaults to the built-in fight's, or 1. `X` and `Y` are required for rooms and targets that aren't already in the arena. Extra entries are labelled **Mod** in the list. |
+| `Flags` | Optional player data values set for the trial, for example to make the boss appear. |
+| `Won` | Optional player data flag that marks the fight as won. |
+| `Key` | Optional ID for marks and switches. Defaults to `Name`. |
+
+An entry that reuses a built-in room and target keeps that fight's setup and victory checks. Variants that a mod starts through its own trigger, such as an item or a dialogue, can't be described in this file; they need built-in support in the arena.
 
 ## Saves and compatibility
 

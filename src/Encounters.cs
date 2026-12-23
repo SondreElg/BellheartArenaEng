@@ -259,7 +259,8 @@ namespace BellheartArena
 
         static void Died(HealthManager __instance, bool __runOriginal)
         {
-            if (!Fighting) return;
+            // Hosted variants are won when their mod starts its victory sequence (see HostVictory).
+            if (!Fighting || self.duel.Host != null) return;
             var d = self.duel;
             if (!__runOriginal)
             {
@@ -279,6 +280,11 @@ namespace BellheartArena
                 if (!__instance.isDead || !__instance.name.StartsWith(d.Target) ||
                     FindObjectsByType<HealthManager>(FindObjectsSortMode.None)
                     .Any(m => m != __instance && !m.isDead && m.name.StartsWith(d.Target))) return;
+            }
+            else if (d.Standalone)
+            {
+                // Custom bosses have no known finale controller; mods often spawn them as "(Clone)" copies.
+                if (!__instance.name.StartsWith(d.Target) || (!__instance.isDead && __instance.hp > 0)) return;
             }
             else
             {

@@ -48,6 +48,7 @@ namespace BellheartArena
             self = this;
             fightPanel = Config.Bind("Interface", "ShowFightPanel", true,
                 "Show the panel with HP, Silk, bindings and hits in the top-right corner during a trial. Can also be toggled from the arena menu.");
+            BindMods();
             var h = new Harmony(Id);
             try
             {
@@ -71,6 +72,8 @@ namespace BellheartArena
         void Changed(Scene from, Scene to)
         {
             if (to.name != "Menu_Title" && to.name != "Quit_To_Menu") return;
+            // Before Restore below, so the mod's own snapshot restore can't land on the real save data.
+            if (phase != Phase.Outside) CloseHost("menu");
             if (menu) CloseMenu();
             ClearEnding();
             leavingBenchFor = null;
@@ -88,6 +91,7 @@ namespace BellheartArena
                 GM.NextSceneWillActivate -= SwitchData;
                 GM.OnFinishedEnteringScene -= Arrived;
                 Restore();
+                ResumeMods();
                 phase = Phase.Outside;
             }
         }
@@ -160,6 +164,7 @@ namespace BellheartArena
             ClearEnding();
             result = null;
             hits = 0;
+            SuspendMods(target);
             Travel(Phase.Entering, target.Room);
         }
 
@@ -197,6 +202,8 @@ namespace BellheartArena
                 Hero.ClearEffectsInstant();                // A Druid's Eye chunk pending from the fight would otherwise trail the restored town Silk; RestoreEffects brings back the town hit counters.
                 Hero.ClearSpoolMossChunks();
                 Restore();
+                // Before Belltown's objects start, so mods that change them are active again.
+                ResumeMods();
             }
             else
             {
@@ -331,6 +338,7 @@ namespace BellheartArena
                 if (phase == Phase.Returning)
                 {
                     phase = Phase.Outside;
+                    ResumeMods();
                     RestoreEffects();
                     if (hudVisible) GameCameras.instance.HUDIn();
                     else GameCameras.instance.HUDOut();
@@ -348,6 +356,7 @@ namespace BellheartArena
             }
             if (result == null)
             {
+                if (duel.Host != null) TendHost();
                 SkipIntro();
                 WatchRevival();
                 // Multi-phase fights cannot judge victory by the first zero-HP event; watch the finale controller state.
@@ -369,7 +378,7 @@ namespace BellheartArena
         static bool OutsideOnly() => !Isolated;
         static bool TransitionGate(GameManager.SceneLoadInfo info)
         {
-            if (!self || self.phase == Phase.Outside || info.EntryGateName == Door) return true;
+            if (!self || self.phase == Phase.Outside || info.EntryGateName == Door || self.HostTravel(info.SceneName)) return true;
             self.End("Left Arena");
             return false;
         }

@@ -74,6 +74,16 @@ namespace BellheartArena
                 if (Input.GetKeyDown(KeyCode.Alpha4) || pad.RightBumper.WasPressed) bindings ^= Binding.Nail;
                 if (Input.GetKeyDown(KeyCode.Alpha0) || pad.Action4.WasPressed) bindings = Binding.None;
                 if (Input.GetKeyDown(KeyCode.H) || pad.Action3.WasPressed) ToggleFightPanel();
+                var mods = ModsAt(index);
+                for (int k = 0; k < 5 && k < mods.Length; k++)
+                    if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha5 + k))) ToggleMod(index, k);
+                if (mods.Length > 0)
+                {
+                    // The right stick is otherwise unused in the menu: left/right picks a boss mod, up/down switches it.
+                    if (pad.RightStickLeft.WasPressed) modCursor = (modCursor + mods.Length - 1) % mods.Length;
+                    if (pad.RightStickRight.WasPressed) modCursor = (modCursor + 1) % mods.Length;
+                    if (pad.RightStickUp.WasPressed || pad.RightStickDown.WasPressed) ToggleMod(index, modCursor % mods.Length);
+                }
                 if (Input.GetKeyDown(KeyCode.Return) || pad.Action1.WasPressed) Challenge();
                 return;
             }
@@ -166,10 +176,10 @@ namespace BellheartArena
             if (!menu || Busy) return;
             bool seated = seatedMenu;
             CloseMenu();
-            if (!seated) Begin(Duel.All[index]);
+            if (!seated) Begin(roster[index]);
             else if (bench)
             {
-                leavingBenchFor = Duel.All[index];
+                leavingBenchFor = roster[index];
                 seatRequestUntil = Time.realtimeSinceStartup + 6f;
                 bench.SendEvent("GET UP");
             }
@@ -179,11 +189,16 @@ namespace BellheartArena
             // BepInEx writes the config file immediately on change, so the choice survives restarts.
             if (fightPanel != null) fightPanel.Value = !fightPanel.Value;
         }
-        void Select(int i) => index = (i + Duel.All.Length) % Duel.All.Length;
+        void Select(int i)
+        {
+            index = (i + roster.Length) % roster.Length;
+            modCursor = 0;
+        }
         void Page(int step)
         {
-            int pages = (Duel.All.Length + Rows - 1) / Rows;
+            int pages = (roster.Length + Rows - 1) / Rows;
             index = ((index / Rows + step + pages) % pages) * Rows;
+            modCursor = 0;
         }
     }
 }

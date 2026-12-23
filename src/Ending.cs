@@ -63,7 +63,7 @@ namespace BellheartArena
                 (self.deathDeferred && !self.bossRevived)) return;
             string name = __instance.name;
             var d = self.duel;
-            if (name == d.Target || (d.Room is "Weave_03" or "Clover_10" or "Cog_Dancers" && name.StartsWith(d.Target)))
+            if (name == d.Target || ((d.Standalone || d.Room is "Weave_03" or "Clover_10" or "Cog_Dancers") && name.StartsWith(d.Target)))
                 self.WatchActor(__result, true);
         }
 
@@ -85,6 +85,7 @@ namespace BellheartArena
             endingControl = null;
             bossHealth = null;
             deathDeferred = bossRevived = false;
+            ClearHost();
             elapsed = sinceResult = defeatEndsAt = lastMotion = veil = revealAt = 0;
             fading = watchingCorpse = false;
         }
@@ -125,6 +126,8 @@ namespace BellheartArena
 
         bool VictoryFinished()
         {
+            // A hosted variant's mod plays its own ending (e.g., a bind and the walk back to its entrance); wait unless it stalls.
+            if (duel.Host != null && duel.Host.Active()) return sinceResult > 30 || (elapsed > .4f && TogglePressed);
             // Use scaled game time so hitstop/slowmo do not eat animation time; story branches can also wait forever for input.
             if (sinceResult > 18 || elapsed >= 12 || (elapsed > .4f && TogglePressed)) return true;
             var state = endingControl ? endingControl.ActiveStateName : "";
@@ -205,6 +208,8 @@ namespace BellheartArena
             float duration = result == "Defeat" ? DefeatFade : result == "Victory" ? .55f : .25f;
             veil = Mathf.MoveTowards(veil, 1, Time.unscaledDeltaTime / duration);
             if (veil < 1 || (elapsed < defeatEndsAt && sinceResult < 9f)) return;
+            // A hosted variant's mod restores its own copy of the trial data when its session ends; that must happen before Restore.
+            CloseHost("Bellheart Arena");
             if (hiddenHero) hiddenHero.forceRenderingOff = false;
             hiddenHero = null;
             Hero.CancelDamageRecoil();

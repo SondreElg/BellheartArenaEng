@@ -340,6 +340,7 @@ namespace BellheartArena
             }
             var list = args.FirstOrDefault(x => x.StartsWith("-duels="));
             var numbers = list == null ? Enumerable.Range(0, Duel.All.Length) : list.Substring(7).Split(',').Select(int.Parse);
+            DiscoverMods();
             bool matrix = args.Contains("-matrix"), marks = args.Contains("-medals"), crestTest = args.Contains("-crests");
             if (marks) CheckAllMedals();
             string[] crestIDs = { "Hunter", "Reaper", "Wanderer", "Warrior", "Witch", "Toolmaster", "Spell", "Seafarer", "Hunter_v2", "Hunter_v3", "Seafarer_v2" };
@@ -368,7 +369,7 @@ namespace BellheartArena
                     oldCounters = CrestCounters();
                 }
                 deadline = Time.realtimeSinceStartup + 92;
-                var d = Duel.All[i];
+                var d = roster[i];
                 if (args.Contains("-effects"))
                 {
                     p.healthBlue = 9;
@@ -428,6 +429,15 @@ namespace BellheartArena
                     Report($"clean #{i} blue={p.healthBlue} life={Hero.IsInLifebloodState} maggot={Hero.cState.isMaggoted} quick={Hero.IsUsingQuickening} nail={Element.GetValue(Hero.NailImbuement)}");
                 if (p.permadeathMode != default || p.health != p.CurrentMaxHealth || p.silk != p.CurrentSilkMax) Report($"trial #{i} {p.permadeathMode} hp={p.health}/{p.CurrentMaxHealth} silk={p.silk}/{p.CurrentSilkMax}");
                 if (args.Contains("-combat")) yield return Simulate(d, i);
+                if (d.Host != null)
+                {
+                    // Wait for the other mod to move the fight into its own arena before checking the trial.
+                    var start = Time.realtimeSinceStartup;
+                    while (phase == Phase.Fighting && Time.realtimeSinceStartup - start < 20 &&
+                        (SceneManager.GetActiveScene().name != d.Host.Arena || GM.IsInSceneTransition)) yield return null;
+                    yield return new WaitForSecondsRealtime(3);
+                    Report($"host #{i} scene={SceneManager.GetActiveScene().name} active={d.Host.Active()} phase={phase} hero={Hero.transform.position}");
+                }
                 var now = Time.realtimeSinceStartup;
                 while (phase == Phase.Fighting && Time.realtimeSinceStartup - now < 2f) yield return null;
                 if (args.Contains("-capture") && phase == Phase.Fighting)

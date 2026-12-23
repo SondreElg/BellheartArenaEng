@@ -29,7 +29,7 @@ namespace BellheartArena
     internal sealed partial class Arena
     {
         Dictionary<string, Dictionary<string, int>> book;
-        readonly Medal[] medals = new Medal[Duel.All.Length];
+        Medal[] medals = new Medal[Duel.All.Length];
         string recordKey, crestTitle;
         int slotNumber;
         string saveWarning;
@@ -98,7 +98,7 @@ namespace BellheartArena
             for (int i = 0; i < medals.Length; i++)
             {
                 int cleared = 0;
-                page?.TryGetValue(Duel.All[i].Key, out cleared);
+                page?.TryGetValue(roster[i].Key, out cleared);
                 medals[i] = new Medal(cleared);
             }
         }

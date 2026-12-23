@@ -11,9 +11,16 @@ namespace BellheartArena
         internal readonly Action<PlayerData> Setup;
         internal readonly Func<PlayerData, bool> Won;
         internal readonly int Act;
-        internal string Key => Room + "/" + Target;
+        // Custom entries (see Custom.cs): menu label, plugin that must stay enabled, and a key suffix so their records stay separate.
+        internal string Tag, Requires, Variant;
+        // Custom boss in a room without a built-in encounter: no vanilla finale controller to judge victory.
+        internal bool Standalone;
+        // Variant that another mod starts and runs itself from Room (see Variants.cs).
+        internal Host Host;
+        internal string FightRoom => Host?.Arena ?? Room;
+        internal string Key => Room + "/" + Target + (Variant == null ? "" : "#" + Variant);
 
-        Duel(int act, string name, string room, float x, float y, string target,
+        internal Duel(int act, string name, string room, float x, float y, string target,
              Action<PlayerData> setup, Func<PlayerData, bool> won = null)
         {
             Act = act; Name = name; Room = room; Target = target;

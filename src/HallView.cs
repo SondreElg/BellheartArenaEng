@@ -35,6 +35,7 @@ namespace BellheartArena
 
         void PrepareMenu()
         {
+            DiscoverMods();
             SelectCrest();
             Wins = gildedWins = 0;
             foreach (var medal in medals)
@@ -205,19 +206,19 @@ namespace BellheartArena
             for (int j = 0; j < Rows; j++)
             {
                 int i = page * Rows + j;
-                if (i >= Duel.All.Length) break;
-                var d = Duel.All[i];
+                if (i >= roster.Length) break;
+                var d = roster[i];
                 var row = new Rect(42, 116 + j * 47, 570, 47);
-                if (Press(row)) index = i;
+                if (Press(row)) { index = i; modCursor = 0; }
                 bool selected = index == i;
                 if (selected || Over(row)) Paint("row", row, selected ? Color.white : Fade(Mist, .37f));
-                Text(new Rect(62, row.y, 62, 47), Acts[d.Act], 14, selected ? Bright : Mist);
+                Text(new Rect(62, row.y, 62, 47), d.Tag ?? Acts[d.Act], 14, selected ? Bright : Mist);
                 Text(new Rect(132, row.y, 308, 47), d.Name, d.Name.Length > 24 ? 15 : 17, selected ? Bright : Pearl, true, TextAnchor.MiddleLeft);
                 DrawMedal(516, row.center.y, 32, medals[i]);
             }
             if (Link(new Rect(63, 545, 137, 46), "Prev Page")) Page(-1);
             if (Link(new Rect(453, 545, 137, 46), "Next Page")) Page(1);
-            Text(new Rect(207, 545, 239, 46), $"{page + 1}    /    {(Duel.All.Length + Rows - 1) / Rows}", 19, Bright, true);
+            Text(new Rect(207, 545, 239, 46), $"{page + 1}    /    {(roster.Length + Rows - 1) / Rows}", 19, Bright, true);
             DrawChoice();
             if (Link(new Rect(780, 600, 218, 42), $"{(PadMode ? "X" : "H")}   Fight Panel: {(FightPanel ? "On" : "Off")}", 15))
                 ToggleFightPanel();
@@ -227,13 +228,41 @@ namespace BellheartArena
                 Paint("scroll", new Rect(468, 603, 244, 39), Fade(Pearl, .8f));
         }
 
+        void DrawMods(float x, float w, Duel duel, BossMod[] mods)
+        {
+            const int Columns = 2;
+            // Rarely more than a few mods touch one boss; the rest can still be switched in BepInEx's config file.
+            int shown = mods.Length > 4 ? 3 : mods.Length;
+            Text(new Rect(x, 228, w, 18), PadMode ? "Boss Mods     RS  Choose / Switch" : "Boss Mods     5-9 or Click to Switch", 13, Mist);
+            float cell = w / Columns;
+            for (int k = 0; k < shown; k++)
+            {
+                var m = mods[k];
+                var rect = new Rect(x + cell * (k % Columns), 248 + 22 * (k / Columns), cell, 22);
+                bool on = ModOn(duel, m), locked = Locked(duel, m), over = Over(rect);
+                if (over || (PadMode && modCursor % mods.Length == k)) Paint("glow", rect, Fade(Gold, .2f));
+                string name = m.Name.Length > 20 ? m.Name.Substring(0, 19) + "." : m.Name;
+                string key = PadMode || k >= 5 ? "" : (k + 5) + "  ";
+                Text(rect, key + name + (locked ? "" : on ? "  On" : "  Off"), 13, locked ? Gold : on ? Bright : Fade(Mist, .6f));
+                if (Press(rect)) ToggleMod(index, k);
+            }
+            if (shown < mods.Length) Text(new Rect(x + cell, 270, cell, 22), $"+{mods.Length - shown} More in Config", 13, Mist);
+        }
+
         void DrawChoice()
         {
             const int x = 643, w = 498, cx = x + w / 2;
-            var selected = Duel.All[index];
+            var selected = roster[index];
             var record = medals[index];
+            var mods = ModsAt(index);
             Text(new Rect(x, 124, w, 51), selected.Name, selected.Name.Length > 26 ? 23 : 27, Pearl, true);
-            DrawMedal(cx, 225, 74, record);
+            if (mods.Length == 0) DrawMedal(cx, 225, 74, record);
+            else
+            {
+                // Make room for the boss mod switches between the medal and the binding cards.
+                DrawMedal(cx, 200, 48, record);
+                DrawMods(x, w, selected, mods);
+            }
             for (int k = 0; k < 4; k++)
             {
                 float left = 665 + 117 * k;
