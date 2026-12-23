@@ -54,6 +54,7 @@ namespace BellheartArena
                 if (Input.GetKeyDown(KeyCode.Alpha3) || pad.RightTrigger.WasPressed) bindings ^= Binding.Soul;
                 if (Input.GetKeyDown(KeyCode.Alpha4) || pad.RightBumper.WasPressed) bindings ^= Binding.Nail;
                 if (Input.GetKeyDown(KeyCode.Alpha0) || pad.Action4.WasPressed) bindings = Binding.None;
+                if (Input.GetKeyDown(KeyCode.H) || pad.Action3.WasPressed) ToggleFightPanel();
                 if (Input.GetKeyDown(KeyCode.Return) || pad.Action1.WasPressed) Challenge();
                 return;
             }
@@ -153,6 +154,11 @@ namespace BellheartArena
                 seatRequestUntil = Time.realtimeSinceStartup + 6f;
                 bench.SendEvent("GET UP");
             }
+        }
+        void ToggleFightPanel()
+        {
+            // BepInEx writes the config file immediately on change, so the choice survives restarts.
+            if (fightPanel != null) fightPanel.Value = !fightPanel.Value;
         }
         void Select(int i) => index = (i + Duel.All.Length) % Duel.All.Length;
         void Page(int step)
