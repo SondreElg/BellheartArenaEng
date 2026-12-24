@@ -241,7 +241,7 @@ namespace BellheartArena
                 var rect = new Rect(x + cell * (k % Columns), 248 + 22 * (k / Columns), cell, 22);
                 bool on = ModOn(duel, m), locked = Locked(duel, m), over = Over(rect);
                 if (over || (PadMode && modCursor % mods.Length == k)) Paint("glow", rect, Fade(Gold, .2f));
-                string name = m.Name.Length > 20 ? m.Name.Substring(0, 19) + "." : m.Name;
+                string name = m.Label.Length > 20 ? m.Label.Substring(0, 19) + "." : m.Label;
                 string key = PadMode || k >= 5 ? "" : (k + 5) + "  ";
                 Text(rect, key + name + (locked ? "" : on ? "  On" : "  Off"), 13, locked ? Gold : on ? Bright : Fade(Mist, .6f));
                 if (Press(rect)) ToggleMod(index, k);

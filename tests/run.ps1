@@ -19,6 +19,7 @@ param(
     [switch]$Effects,
     [switch]$TraceSilk,
     [switch]$TraceEnding,
+    [switch]$Builds,
     [switch]$Capture
 )
 $ErrorActionPreference = 'Stop'
@@ -50,6 +51,7 @@ if (!$Early) { $options += '-late' }
 if ($Effects) { $options += '-effects' }
 if ($TraceSilk) { $options += '-trace-silk' }
 if ($TraceEnding) { $options += '-trace-ending' }
+if ($Builds) { $options += '-builds' }
 if ($Profiles) { $options += '-profiles'; $Capture = $true }
 if ($Bench) { $options += '-bench'; $options += '-trace-ending' }
 if ($Recovery) { $options += '-recovery' }

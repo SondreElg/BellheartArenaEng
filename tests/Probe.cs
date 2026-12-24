@@ -416,6 +416,20 @@ namespace BellheartArena
                     type.font = normal;
                     Destroy(fallback);
                 }
+                string restoreBuild = null;
+                if (args.Contains("-builds"))
+                {
+                    // Choose the extra build of a mod installed twice under one GUID; the user's choice is restored after the trial.
+                    var mods = ModsAt(i);
+                    int k = Array.FindIndex(mods, m => m.CopyPath != null);
+                    Report($"builds #{i} " + string.Join(",", mods.Select(m => $"{m.Label}={ModOn(d, m)}").ToArray()));
+                    if (k >= 0 && !ModOn(d, mods[k]))
+                    {
+                        restoreBuild = mods.FirstOrDefault(m => m.Alternative && m.Guid == mods[k].Guid && ModOn(d, m))?.Label;
+                        ToggleMod(i, k);
+                    }
+                    Report($"chosen #{i} " + string.Join(",", mods.Select(m => $"{m.Label}={ModOn(d, m)}").ToArray()));
+                }
                 Challenge();
                 while (phase != Phase.Fighting) yield return null;
                 if (matrix || marks) ReportLoadout("trial-kit", p);
@@ -460,6 +474,14 @@ namespace BellheartArena
                         }
                         yield return new WaitForSecondsRealtime(.3f);
                     }
+                }
+                if (args.Contains("-builds") && phase == Phase.Fighting)
+                {
+                    yield return new WaitForSecondsRealtime(3);
+                    var boss = GameObject.Find(d.Target);
+                    var added = boss ? boss.GetComponents<MonoBehaviour>().Where(c => c && c.GetType().Assembly != typeof(GameManager).Assembly)
+                        .Select(c => c.GetType().Name + "@" + c.GetType().Assembly.GetName().Name).ToArray() : new string[0];
+                    Report($"build-run #{i} boss={(bool)boss} " + string.Join(",", ModsAt(i).Select(m => $"{m.Label}:plugin={(m.Plugin ? m.Plugin.isActiveAndEnabled : false)}").ToArray()) + " added=" + string.Join(",", added));
                 }
                 if (phase == Phase.Fighting)
                 {
@@ -513,6 +535,13 @@ namespace BellheartArena
                     string suffix = i == 38 ? "-38-return" : marks ? $"-mark-{(int)bindings}" : crestTest ? "-" + p.CurrentCrestID : "-return";
                     ScreenCapture.CaptureScreenshot(Application.consoleLogPath + suffix + ".png");
                     yield return new WaitForSecondsRealtime(.35f);
+                }
+                if (args.Contains("-builds"))
+                {
+                    Report($"build-home #{i} " + string.Join(",", ModsAt(i).Select(m => $"{m.Label}:plugin={(m.Plugin ? m.Plugin.isActiveAndEnabled : false)}:dormant={m.Dormant.Count}").ToArray()));
+                    var mods = ModsAt(i);
+                    int back = Array.FindIndex(mods, m => m.Label == restoreBuild);
+                    if (back >= 0) ToggleMod(i, back);
                 }
                 CloseMenu();
                 yield return new WaitForSecondsRealtime(.4f);

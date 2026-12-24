@@ -203,7 +203,7 @@ namespace BellheartArena
                 Hero.ClearSpoolMossChunks();
                 Restore();
                 // Before Belltown's objects start, so mods that change them are active again.
-                ResumeMods();
+                ResumeMods(false);
             }
             else
             {

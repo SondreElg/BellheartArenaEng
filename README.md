@@ -54,7 +54,11 @@ The arena skips the opening enemy waves in supported fights. Mid-fight summons a
 
 The first time you open the menu, the arena checks the other installed plugins for mentions of a boss's object name, such as `Silk Boss` for Grand Mother Silk. Matching mods are listed under **Boss Mods** for that fight and are all on by default. Switch a mod off to fight the boss without it. The choice is saved per fight as `Disabled` in `BepInEx/config/local.silksong.bellheartarena.cfg`. Marks are shared regardless of which mods are on.
 
-Switching a mod off removes its Harmony patches for the length of the trial and restores them on return. Changes a mod makes in other ways, for example in scene-load events or its own `Update`, keep running. A mod without Harmony patches is shown without On/Off and stays on. Detection can miss mods that build names at runtime and can list mods that only mention the boss in passing.
+Switching a mod off removes its Harmony patches and pauses its plugin's own `Update` for the length of the trial, and restores both on return. Changes a mod makes in other ways, for example in scene-load events or on other objects, keep running. A mod with neither is shown without On/Off and stays on. Detection can miss mods that build names at runtime and can list mods that only mention the boss in passing.
+
+### Several builds of one mod
+
+Some mods come in alternative builds that share one plugin ID, for example SethFriendlyVersion.dll and SethTheLastDefender.dll. BepInEx loads only one of them, so the game normally uses that one build. The arena finds the skipped builds in the plugins folder and lists every build by file name, with only one on at a time. Switching another build on picks it for that fight; the choice is saved as `Chosen` in the same config file. The arena loads a picked build itself, only while a trial with it is running, so the rest of the game still uses the build BepInEx loaded. Both builds share the mod's own config file.
 
 ### Extra entries
 
