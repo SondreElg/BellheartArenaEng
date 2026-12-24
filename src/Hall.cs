@@ -28,7 +28,7 @@ namespace BellheartArena
         // Vanilla locks the cursor every frame; keep it free inside the arena menu and restore on exit.
         static bool HallClosed() => !self || !self.menu;
 
-        static Dictionary<InputControl, bool> stickHasReset = new Dictionary<InputControl, bool>();
+        static Dictionary<InputControl, (float, bool)> stickFlickTime = new Dictionary<InputControl, (float, bool)>();
 
         void LateUpdate()
         {
@@ -39,18 +39,21 @@ namespace BellheartArena
             if (closeRequested) CloseMenu();
         }
 
-        bool StickFlicked(InputControl stick)
+        bool StickInput(InputControl stick)
         {
-            var pad = Pad;
-            if (stick.Value > 0.3)
+            if (stick.Value >= 0.4)
             {
-                if (stickHasReset[stick])
+                float time = Time.realtimeSinceStartup;
+                stickFlickTime.TryGetValue(stick, out (float, bool) stickStatus);
+                float lastFlick = stickStatus.Item1;
+                float scrollDelay = stickStatus.Item2 ? 0.1f : 0.3f;
+                if (time - lastFlick > scrollDelay)
                 {
-                    stickHasReset[stick] = false;
+                    stickFlickTime[stick] = (time, lastFlick > 0);
                     return true;
                 }
             } else {
-                stickHasReset[stick] = true;
+                stickFlickTime[stick] = (0, false);
             }
             return false;
         }
@@ -64,10 +67,10 @@ namespace BellheartArena
             {
                 var pad = Pad;
                 if (toggle || TogglePressed || Input.GetKeyDown(KeyCode.Escape) || pad.Action2.WasPressed) { closeRequested = true; return; }
-                if (Input.GetKeyDown(KeyCode.UpArrow) || pad.DPadUp.WasPressed || StickFlicked(pad.LeftStickUp)) Select(index - 1);
-                if (Input.GetKeyDown(KeyCode.DownArrow) || pad.DPadDown.WasPressed || StickFlicked(pad.LeftStickDown)) Select(index + 1);
-                if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.mouseScrollDelta.y > 0 || pad.DPadLeft.WasPressed || StickFlicked(pad.LeftStickLeft)) Page(-1);
-                if (Input.GetKeyDown(KeyCode.RightArrow) || Input.mouseScrollDelta.y < 0 || pad.DPadRight.WasPressed || StickFlicked(pad.LeftStickRight)) Page(1);
+                if (Input.GetKeyDown(KeyCode.UpArrow) || StickInput(pad.DPadUp) || StickInput(pad.LeftStickUp)) Select(index - 1);
+                if (Input.GetKeyDown(KeyCode.DownArrow) || StickInput(pad.DPadDown) || StickInput(pad.LeftStickDown)) Select(index + 1);
+                if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.mouseScrollDelta.y > 0 || StickInput(pad.DPadLeft) || StickInput(pad.LeftStickLeft)) Page(-1);
+                if (Input.GetKeyDown(KeyCode.RightArrow) || Input.mouseScrollDelta.y < 0 || StickInput(pad.DPadRight) || StickInput(pad.LeftStickRight)) Page(1);
                 if (Input.GetKeyDown(KeyCode.Alpha1) || pad.LeftBumper.WasPressed) bindings ^= Binding.Shell;
                 if (Input.GetKeyDown(KeyCode.Alpha2) || pad.LeftTrigger.WasPressed) bindings ^= Binding.Charms;
                 if (Input.GetKeyDown(KeyCode.Alpha3) || pad.RightTrigger.WasPressed) bindings ^= Binding.Soul;
@@ -79,10 +82,28 @@ namespace BellheartArena
                     if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha5 + k))) ToggleMod(index, k);
                 if (mods.Length > 0)
                 {
-                    // The right stick is otherwise unused in the menu: left/right picks a boss mod, up/down switches it.
-                    if (pad.RightStickLeft.WasPressed) modCursor = (modCursor + mods.Length - 1) % mods.Length;
-                    if (pad.RightStickRight.WasPressed) modCursor = (modCursor + 1) % mods.Length;
-                    if (pad.RightStickUp.WasPressed || pad.RightStickDown.WasPressed) ToggleMod(index, modCursor % mods.Length);
+                    if (StickInput(pad.RightStickLeft)) modCursor = (modCursor + mods.Length - 1) % mods.Length;
+                    if (StickInput(pad.RightStickRight)) modCursor = (modCursor + 1) % mods.Length;
+                    if (pad.RightStickButton.WasPressed) ToggleMod(index, modCursor % mods.Length);
+                    if (mods.Length > 2)
+                    {
+                        if (StickInput(pad.RightStickUp))
+                        {
+                            int column = modCursor % 2;
+                            int rows = (mods.Length + 1) / 2;
+                            int row = (modCursor / 2 + rows - 1) % rows;
+                            int target = row * 2 + column;
+                            modCursor = target < mods.Length ? target : row * 2;
+                        }
+                        if (StickInput(pad.RightStickDown))
+                        {
+                            int column = modCursor % 2;
+                            int rows = (mods.Length + 1) / 2;
+                            int row = (modCursor / 2 + 1) % rows;
+                            int target = row * 2 + column;
+                            modCursor = target < mods.Length ? target : row * 2;
+                        }
+                    }
                 }
                 if (Input.GetKeyDown(KeyCode.Return) || pad.Action1.WasPressed) Challenge();
                 return;
