@@ -20,7 +20,8 @@ param(
     [switch]$TraceSilk,
     [switch]$TraceEnding,
     [switch]$Builds,
-    [switch]$Capture
+    [switch]$Capture,
+    [switch]$Headless
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -67,7 +68,7 @@ if ($Controls) {
     $Capture = $true
     Write-Output 'At the bench, press F8 to open the menu, start a trial, press F8 during battle to abort, then press Esc to close the menu.'
 }
-if ($Capture) { $options += '-capture' } else { $options += '-batchmode' }
+if ($Capture) { $options += '-capture' } elseif ($Headless) { $options += '-batchmode' }
 if ($Combat) { $options += @('-combat','-approach','-fast') }
 
 & "$root\build.ps1" -Game $Game -Probe -Install

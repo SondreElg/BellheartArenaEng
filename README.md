@@ -1,4 +1,4 @@
-﻿# Bellheart Arena 1.2.4e
+# Bellheart Arena 1.2.4e
 
 [Releases](https://github.com/HsJohnY/BellheartArena/releases) · [Report an issue](https://github.com/HsJohnY/BellheartArena/issues)
 
@@ -52,9 +52,9 @@ The arena skips the opening enemy waves in supported fights. Mid-fight summons a
 
 ## Boss mods
 
-The first time you open the menu, the arena checks the other installed plugins for mentions of a boss's object name, such as `Silk Boss` for Grand Mother Silk. Matching mods are listed under **Boss Mods** for that fight and are all on by default. Switch a mod off to fight the boss without it. The choice is saved per fight as `Disabled` in `BepInEx/config/local.silksong.bellheartarena.cfg`. Marks are shared regardless of which mods are on.
+The first time you open the menu, the arena checks how the other installed plugins use a boss's object name, such as `Silk Boss` for Grand Mother Silk. Only names the plugin's code looks up or compares object names against count; names that only appear in config text, sounds or asset names don't. When a mod also names a fight's room, it's listed only under fights in that room, which keeps mods for one of several bosses that share a boss object apart. Matching mods are listed under **Boss Mods** for that fight and are all on by default. Switch a mod off to fight the boss without it. The choice is saved per fight as `Disabled` in `BepInEx/config/local.silksong.bellheartarena.cfg`. Marks are shared regardless of which mods are on.
 
-Switching a mod off removes its Harmony patches and pauses its plugin's own `Update` for the length of the trial, and restores both on return. Changes a mod makes in other ways, for example in scene-load events or on other objects, keep running. A mod with neither is shown without On/Off and stays on. Detection can miss mods that build names at runtime and can list mods that only mention the boss in passing.
+Switching a mod off removes its Harmony patches, pauses every component from the mod's code (including managers it keeps alive between scenes) and detaches its scene-load handlers for the length of the trial, and restores them on return. Changes a mod already made before the trial, for example to loaded assets, stay. A mod with none of these is shown without On/Off and stays on. Detection can miss mods that build names at runtime and can list mods that only mention the boss in passing.
 
 ### Several builds of one mod
 
@@ -65,8 +65,12 @@ Some mods come in alternative builds that share one plugin ID, for example SethF
 Some boss mods add a variant that their mod starts itself. When the arena knows how to start it, the variant appears as its own entry labelled **Mod**, with its own marks and the same per-mod switches:
 
 - **Grand Mother Silk (Dream)**, from AnySilkBoss. Normally you reach it by playing the Elegy of the Deep in `Cradle_03_Destroyed`. The arena takes you there and asks AnySilkBoss to start the dream directly. AnySilkBoss then runs the fight in its own copy of `Cradle_03` and stays on for this entry. The win counts when AnySilkBoss starts its victory sequence; it can play out before the return, or you can skip it with the menu key. Its own death retry stays off, since an arena defeat ends the trial first.
+- **Third Acolyte**, from ThirdAcolyte. He takes the place of the gauntlet in the High Halls (`Hang_04`); the win counts when ThirdAcolyte records the room as won.
+- **Vespa**, from the Vespa mod. Normally you fight her by using her item from the inventory, which takes you into the Hive memory (`Memory_Red`). The arena asks the mod to make the same trip straight from Belltown. Challenge her as usual to start the fight. The win counts when the mod records her defeat. The mod's own way out, which takes you to your bench and saves, is skipped; the arena takes you back to Belltown instead.
 
-Other variants and fully custom bosses can't be detected automatically. A plugin's code doesn't reveal where its boss appears, how it's triggered or how it's won. To add them as separate entries, create `BepInEx/config/BellheartArena.custom.json`:
+These descriptions are data, not code: they ship in `assets/bosses.json` in the same format as the file below. A plugin that is installed but wasn't loaded by BepInEx, usually because a dependency is missing, gets a warning in the log, and its bosses aren't listed until it loads.
+
+Other variants and fully custom bosses can't be detected automatically. A plugin's code doesn't reveal where its boss appears, how it's triggered or how it's won, but you can describe them yourself. To add them as separate entries, create `BepInEx/config/BellheartArena.custom.json`:
 
 ```json
 [
@@ -87,13 +91,48 @@ Other variants and fully custom bosses can't be detected automatically. A plugin
 | `Won` | Optional player data flag that marks the fight as won. |
 | `Key` | Optional ID for marks and switches. Defaults to `Name`. |
 
-An entry that reuses a built-in room and target keeps that fight's setup and victory checks. Variants that a mod starts through its own trigger, such as an item or a dialogue, can't be described in this file; they need built-in support in the arena.
+| `Host` | Optional. Describes a boss that its mod starts itself; see below. |
+
+An entry that reuses a built-in room and target keeps that fight's setup and victory checks.
+
+#### Bosses started by their mod
+
+A boss that a mod starts through its own trigger, such as an item, a song or a dialogue, can be described with a `Host` object. It names members of the mod's code, written as `Namespace.Type.Member`. Each member can be a property, a field or a method. Methods are called with a short reason text for string parameters and with default values for any other parameters. Instance members are read from the object at the `Instance` path, from the type's static `Instance` property, or from the first object of that type in the scene. The entries above are built-in descriptions in this format, and an entry in this file with the same `Name` replaces them.
+
+There are two ways to start the fight:
+
+- **Dream style** (`Start`): the arena takes you to `Room`, waits until `Ready` is true, then calls `Start`. Use `Arena` when the mod then moves the fight to another scene.
+- **Item style** (`Enter`): the arena calls `Enter` straight from Belltown, and the mod makes the trip itself. If it returns `false`, the trial is cancelled. `X` and `Y` aren't needed.
+
+| Host field | Meaning |
+| --- | --- |
+| `Active` | Required. True while the mod's fight is running. The arena waits for it to turn false after a win before taking you back. |
+| `Start` or `Enter` | Exactly one is required; see above. |
+| `Ready` | Optional, dream style only. True when `Start` can be called. |
+| `Arena` | Optional. Scene where the fight takes place, if it isn't `Room`. |
+| `Close` | Optional. Called to end the mod's fight when the trial ends while it's still active. |
+| `Victory` | Optional. A method the mod calls when its boss is beaten; the call counts as a win. Without it, the entry's usual victory check is used. |
+| `Skip` | Optional list. Methods for the mod's own way out after the fight, which the arena skips and replaces with its own return. |
+| `Saves` | Optional list. Methods that write the save file, which are blocked during a trial. |
+| `Instance` | Optional. Path to the object that instance members are read from. |
+
+The plugin that owns `Active` is required for the entry and stays on for it. For example, the built-in Vespa entry is equivalent to:
+
+```json
+{ "Name": "Vespa", "Room": "Memory_Red", "Target": "Vespa",
+  "Host": { "Active": "Vespa.World.Entry.Hers", "Enter": "Vespa.World.Entry.Enter", "Close": "Vespa.Boss.Restrict.Lift",
+            "Victory": "Vespa.Boss.Wiring.MarkBeaten", "Skip": ["Vespa.World.Entry.Leave"] } }
+```
 
 ## Saves and compatibility
 
 The mod uses temporary player and scene data during a trial. It blocks normal saving, achievements and permanent death during the attempt and restores your previous state on return. Loot and story changes stay in the trial. Other mods can still modify gameplay or save files.
 
+A patch from another mod that was written for an older game version can stop every later mod from patching the same game method. When that blocks one of the arena's own patches, the arena removes the outdated patch, which couldn't run anyway, and logs a warning naming the mod. Patches from other mods on that method then work again too.
+
 If another mod cancels a boss's death to add a phase (for example Blueblood Phase 2), the trial keeps going until the boss returns and is defeated again. If the extra phase never starts, press F8 to leave.
+
+When a boss mod copies its boss from another room, the copy can keep that room's position limits and be pulled out of the arena. During a **Mod** entry, the arena lifts limits that exclude where the boss starts.
 
 Arena progress is stored in `BepInEx/config/BellheartArena.progress.json` by save slot, crest and encounter. Reusing a slot can show the previous character's marks. Moving this file resets arena records for **all** slots. Close the game before managing it.
 

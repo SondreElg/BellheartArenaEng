@@ -115,11 +115,11 @@ namespace BellheartArena
 
         static void InstallWish(Harmony h)
         {
-            h.Patch(AccessTools.Method(typeof(QuestBoardInteractable), "GetDisplayedQuests"),
+            Patch(h, AccessTools.Method(typeof(QuestBoardInteractable), "GetDisplayedQuests"),
                 postfix: new HarmonyMethod(typeof(Arena), nameof(OfferWish)));
-            h.Patch(AccessTools.Method(typeof(QuestBoardInteractable), "OnEndDialogue"),
+            Patch(h, AccessTools.Method(typeof(QuestBoardInteractable), "OnEndDialogue"),
                 prefix: new HarmonyMethod(typeof(Arena), nameof(SettleWish)));
-            h.Patch(AccessTools.Method(typeof(InventoryItemGrid), "Setup", new[] { typeof(List<InventoryItemGrid.GridSection>) }),
+            Patch(h, AccessTools.Method(typeof(InventoryItemGrid), "Setup", new[] { typeof(List<InventoryItemGrid.GridSection>) }),
                 postfix: new HarmonyMethod(typeof(Arena), nameof(FitWish)));
         }
     }

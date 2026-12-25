@@ -24,6 +24,7 @@ $refs = $libs | ForEach-Object { "/r:$managed\$_.dll" }
 $files = @((Get-ChildItem "$PSScriptRoot\src\*.cs").FullName)
 if ($Probe) { $files += @((Get-ChildItem "$PSScriptRoot\tests\*.cs").FullName); $refs += '/define:ARENA_PROBE' }
 $art = @(Get-ChildItem "$PSScriptRoot\assets\*.png" -File | Sort-Object Name | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" })
+$art += "/resource:$PSScriptRoot\assets\bosses.json,bosses.json"
 dotnet $csc /nologo /nostdlib /target:library /optimize+ /deterministic /utf8output /langversion:latest "/out:$dll" "/r:$core\BepInEx.dll" "/r:$core\0Harmony.dll" "/r:$core\Mono.Cecil.dll" @refs @art @files
 if ($LASTEXITCODE) { throw 'Compilation failed' }
 if ($Install) {

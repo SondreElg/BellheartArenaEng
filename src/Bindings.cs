@@ -61,11 +61,11 @@ namespace BellheartArena
 
         static void InstallBindings(Harmony h)
         {
-            h.Patch(AccessTools.PropertyGetter(typeof(PlayerData), nameof(PlayerData.CurrentSilkMax)),
+            Patch(h, AccessTools.PropertyGetter(typeof(PlayerData), nameof(PlayerData.CurrentSilkMax)),
                 postfix: new HarmonyMethod(typeof(Arena), nameof(SilkCapacity)));
-            h.Patch(AccessTools.PropertyGetter(typeof(ToolItem), "IsEquipped"),
+            Patch(h, AccessTools.PropertyGetter(typeof(ToolItem), "IsEquipped"),
                 postfix: new HarmonyMethod(typeof(Arena), nameof(CheckPassive)));
-            h.Patch(AccessTools.PropertyGetter(typeof(ToolItemManager.ToolStatus), "IsEquipped"),
+            Patch(h, AccessTools.PropertyGetter(typeof(ToolItemManager.ToolStatus), "IsEquipped"),
                 postfix: new HarmonyMethod(typeof(Arena), nameof(CheckStatus)));
         }
     }

@@ -1,0 +1,40 @@
+// Built-in descriptions of boss fights that mods add or start themselves, in the same format as BellheartArena.custom.json
+// (see README). An entry is used when its mod is loaded; a custom.json entry with the same Name replaces it.
+[
+  // AnySilkBoss starts its dream version when Elegy of the Deep is played in Cradle_03_Destroyed. It then moves to Cradle_03 in
+  // memory mode with its own snapshot of the player data, and walks back to the entrance after the win. It writes its pre-dream
+  // copy to the save slot on quitting to the menu, asynchronously; during a trial that copy is trial data and could land after
+  // the arena has handed back the real save.
+  {
+    "Name": "Grand Mother Silk (Dream)", "Key": "AnySilkBoss Dream",
+    "Room": "Cradle_03_Destroyed", "Target": "Silk Boss", "Act": 3, "X": 49.7, "Y": 133.6,
+    "Host": {
+      "Arena": "Cradle_03",
+      "Ready": "AnySilkBoss.Source.Managers.MemoryManager._atEntrance",
+      "Active": "AnySilkBoss.Source.Managers.MemoryManager.Protected",
+      "Start": "AnySilkBoss.Source.Managers.MemoryManager.Enter",
+      "Close": "AnySilkBoss.Source.Managers.MemoryManager.Close",
+      "Victory": "AnySilkBoss.Source.Managers.MemoryManager.BeginVictory",
+      "Saves": [ "AnySilkBoss.Source.Managers.MemoryManager.SaveForMenu" ]
+    }
+  },
+  // Vespa is fought in the Hive memory, entered by using her item. After the win, Entry.Leave walks the hero back to the
+  // respawn bench and saves. Restrict.Lift ends her mask seal, which the mod otherwise lifts on that way out.
+  {
+    "Name": "Vespa", "Room": "Memory_Red", "Target": "Vespa", "Act": 1,
+    "Host": {
+      "Active": "Vespa.World.Entry.Hers",
+      "Enter": "Vespa.World.Entry.Enter",
+      "Close": "Vespa.Boss.Restrict.Lift",
+      "Victory": "Vespa.Boss.Wiring.MarkBeaten",
+      "Skip": [ "Vespa.World.Entry.Leave" ]
+    }
+  },
+  // The Third Acolyte takes the place of the High Halls gauntlet in Hang_04 while the room's battle isn't won, and winning him
+  // marks it won.
+  {
+    "Name": "Third Acolyte", "Room": "Hang_04", "Target": "Third Acolyte", "Act": 2, "X": 46, "Y": 5,
+    "Requires": "io.github.kiahah.thirdacolyte",
+    "Flags": { "hang04Battle": false }, "Won": "hang04Battle"
+  }
+]

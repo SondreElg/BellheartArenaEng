@@ -135,7 +135,7 @@ Seven standard wave encounters skip 22 pre-boss waves total, while The Unravelle
 
 ## Reproducing Test Runs
 
-With the game closed and Steam logged in, run from the repository root using **PowerShell 7** (`pwsh`). The test harness temporarily installs a probe build and restores the release build in its `finally` block on exit. If you force-kill PowerShell, close the game and run `.\build.ps1 -Install` to restore the release DLL.
+With the game closed and Steam logged in, run from the repository root using **PowerShell 7** (`pwsh`). The game window is shown during runs so you can watch the trials; add `-Headless` to run without rendering (ignored with `-Capture`, which needs screenshots). The test harness temporarily installs a probe build and restores the release build in its `finally` block on exit. If you force-kill PowerShell, close the game and run `.\build.ps1 -Install` to restore the release DLL.
 
 ```powershell
 # Page 5 Seth font check, fallback test, and All-4-Locks victory return

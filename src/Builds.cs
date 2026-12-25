@@ -6,7 +6,6 @@ using System.Reflection;
 using BepInEx;
 using BepInEx.Bootstrap;
 using Mono.Cecil;
-using Mono.Cecil.Cil;
 using UnityEngine;
 
 namespace BellheartArena
@@ -43,8 +42,14 @@ namespace BellheartArena
                         if (tag == null || tag.ConstructorArguments.Count < 2) continue;
                         var guid = tag.ConstructorArguments[0].Value as string;
                         var original = loaded.FirstOrDefault(p => p.Metadata.GUID == guid);
-                        if (original == null || original.Instance == this) continue;
-                        list.Add(new BossMod(guid, tag.ConstructorArguments[1].Value as string ?? guid, path) { Words = Literals(def) });
+                        if (original == null)
+                        {
+                            // Usually a missing dependency; BepInEx says which near the top of its log.
+                            Logger.LogWarning($"{Path.GetFileName(path)} ({guid}) is installed but BepInEx did not load it, so its bosses are not listed");
+                            continue;
+                        }
+                        if (original.Instance == this) continue;
+                        list.Add(new BossMod(guid, tag.ConstructorArguments[1].Value as string ?? guid, path) { Usage = Usage.Read(def) });
                         Logger.LogInfo($"Found another build of {original.Metadata.Name}: {Path.GetFileName(path)}");
                         break;
                     }
@@ -53,19 +58,6 @@ namespace BellheartArena
                 catch (Exception ex) { Logger.LogDebug($"Skipped {Path.GetFileName(path)}: {ex.Message}"); }
             }
             return list;
-        }
-
-        static HashSet<string> Literals(AssemblyDefinition def)
-        {
-            var words = new HashSet<string>();
-            foreach (var type in def.MainModule.GetTypes())
-                foreach (var method in type.Methods)
-                {
-                    if (!method.HasBody) continue;
-                    foreach (var op in method.Body.Instructions)
-                        if (op.OpCode.Code == Code.Ldstr && op.Operand is string s) words.Add(s);
-                }
-            return words;
         }
 
         void WakeBuild(BossMod m)

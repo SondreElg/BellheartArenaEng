@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using GlobalEnums;
@@ -620,6 +621,19 @@ namespace BellheartArena
                 if (region && region.ActiveStateName == "In Region") region.SendEvent("INTERACT");
                 if (i == 18) FSMUtility.SendEventToGameObject(GameObject.Find("Kitchen Pipe Gong"), "GONG HIT");
                 if (i == 25) GameObject.Find("Shrine First Weaver")?.LocateMyFSM("Inspection")?.SendEvent("INTERACT");
+            }
+            if (d.Host?.Enter != null)
+            {
+                // Vespa waits for Hornet's challenge before her fight starts, and ignores it until her room is staged.
+                var challenge = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("Vespa.World.Challenge", false)).FirstOrDefault(t => t != null);
+                var going = challenge?.GetField("going", BindingFlags.Static | BindingFlags.NonPublic);
+                var stop = Time.realtimeSinceStartup + 10;
+                while (going?.GetValue(null) is false && Time.realtimeSinceStartup < stop)
+                {
+                    challenge.GetMethod("Go", BindingFlags.Static | BindingFlags.Public)?.Invoke(null, new object[] { "Bellheart probe" });
+                    yield return new WaitForSecondsRealtime(.5f);
+                }
+                until += 40;
             }
             if (i == 31 || i == 46)
                 Hero.transform.position = i == 31 ? new Vector3(42, 135, 0) : new Vector3(39, 7, 0);

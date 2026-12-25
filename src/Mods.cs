@@ -8,6 +8,7 @@ using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace BellheartArena
 {
@@ -15,9 +16,9 @@ namespace BellheartArena
     {
         internal readonly string Guid, Name, File;
         internal Assembly Code;
-        // Only Harmony patches can be removed and the plugin's own Update paused; other hooks of a switched-off mod keep running.
+        // Whether switching it off has an effect: it has Harmony patches, components with an Update, or scene event handlers.
         internal bool Switchable;
-        internal HashSet<string> Words;
+        internal Usage Usage;
         internal Behaviour Plugin;
         // Another build with the same plugin GUID, which BepInEx skipped. It is loaded by the arena and only runs in trials where it's chosen.
         internal readonly string CopyPath;
@@ -57,6 +58,7 @@ namespace BellheartArena
         readonly HashSet<string> off = new HashSet<string>(), picked = new HashSet<string>();
         readonly List<(MethodBase target, HarmonyPatchType kind, Patch patch)> suspended = new List<(MethodBase, HarmonyPatchType, Patch)>();
         readonly List<Behaviour> paused = new List<Behaviour>();
+        readonly List<(FieldInfo field, Delegate handler)> unhooked = new List<(FieldInfo, Delegate)>();
         readonly List<BossMod> awake = new List<BossMod>();
         int modCursor;
 
@@ -115,7 +117,8 @@ namespace BellheartArena
                 .Where(p => p.Instance && p.Instance != this)
                 .GroupBy(p => p.Instance.GetType().Assembly)
                 .Select(g => g.First()).ToArray();
-            roster = Duel.All.Concat(LoadCustom(plugins.Select(p => p.Metadata.GUID).ToList())).Concat(LoadVariants(plugins)).ToArray();
+            var custom = LoadCustom(plugins);
+            roster = Duel.All.Concat(custom).Concat(LoadVariants(plugins, custom)).ToArray();
             bossMods = new BossMod[roster.Length][];
             var found = roster.Select(_ => new List<BossMod>()).ToArray();
             var patched = PatchOwners();
@@ -125,8 +128,8 @@ namespace BellheartArena
                 try
                 {
                     var mod = new BossMod(info);
-                    mod.Switchable = patched.Contains(mod.Code) || HasUpdate(info.Instance.GetType());
-                    mod.Words = Literals(mod.Code);
+                    mod.Switchable = patched.Contains(mod.Code) || Types(mod.Code).Any(HasUpdate) || SceneHandlers(new HashSet<Assembly> { mod.Code }).Any();
+                    mod.Usage = ReadUsage(info, mod.Code);
                     mods.Add(mod);
                 }
                 catch (Exception ex)
@@ -140,14 +143,18 @@ namespace BellheartArena
             allMods = mods.ToArray();
             foreach (var mod in mods)
             {
-                var words = mod.Words;
-                // Many mods mention common scene names for unrelated reasons, so the boss object name decides.
-                // When the same boss appears in several rooms, a room named alongside it narrows the match.
-                foreach (var group in Enumerable.Range(0, roster.Length).Where(i => words.Contains(roster[i].Target))
-                    .GroupBy(i => roster[i].Target))
+                var usage = mod.Usage;
+                // A mod belongs to a boss only if its code picks the boss object out by name: many mods name other bosses for
+                // unrelated reasons, such as config choices, sounds, or assets borrowed from another fight.
+                var hits = Enumerable.Range(0, roster.Length).Where(i => usage.Names(roster[i].Target)).ToArray();
+                // When it checks for the room of some of them, those are the fights it changes.
+                var inRoom = hits.Where(i => usage.Names(roster[i].FightRoom) || usage.Names(roster[i].Room)).ToArray();
+                if (inRoom.Length > 0) hits = inRoom;
+                // Otherwise, when the same boss appears in several rooms, a room mentioned anywhere narrows the match.
+                foreach (var group in hits.GroupBy(i => roster[i].Target))
                 {
-                    var inRoom = group.Where(i => words.Contains(roster[i].FightRoom) || words.Contains(roster[i].Room)).ToArray();
-                    foreach (int i in inRoom.Length > 0 ? inRoom : group.ToArray()) found[i].Add(mod);
+                    var named = group.Where(i => usage.Literals.Contains(roster[i].FightRoom) || usage.Literals.Contains(roster[i].Room)).ToArray();
+                    foreach (int i in named.Length > 0 ? named : group.ToArray()) found[i].Add(mod);
                 }
                 for (int i = 0; i < roster.Length; i++)
                     if (roster[i].Requires == mod.Guid && !found[i].Contains(mod)) found[i].Insert(0, mod);
@@ -182,13 +189,31 @@ namespace BellheartArena
             foreach (var p in info.ILManipulators) yield return (HarmonyPatchType.ILManipulator, p);
         }
 
+        Usage ReadUsage(PluginInfo info, Assembly code)
+        {
+            if (!string.IsNullOrEmpty(info.Location))
+            {
+                try
+                {
+                    using var def = Mono.Cecil.AssemblyDefinition.ReadAssembly(info.Location, new Mono.Cecil.ReaderParameters { InMemory = true });
+                    return Usage.Read(def);
+                }
+                catch (Exception ex) { Logger.LogDebug($"Reading {info.Metadata.Name} by its literals only: {ex.Message}"); }
+            }
+            return Usage.FromLiterals(Literals(code));
+        }
+
+        static Type[] Types(Assembly code)
+        {
+            try { return code.GetTypes(); }
+            catch (ReflectionTypeLoadException ex) { return ex.Types.Where(t => t != null).ToArray(); }
+        }
+
         // Every string literal in the plugin's code (ldstr operands), including inlined constants.
         static HashSet<string> Literals(Assembly code)
         {
             var words = new HashSet<string>();
-            Type[] types;
-            try { types = code.GetTypes(); }
-            catch (ReflectionTypeLoadException ex) { types = ex.Types.Where(t => t != null).ToArray(); }
+            var types = Types(code);
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
             foreach (var type in types)
             {
@@ -226,13 +251,20 @@ namespace BellheartArena
             if (code.Count > 0)
             {
                 suspended.AddRange(TakePatches(code));
-                foreach (var m in stopped)
+                // The plugin and any components it keeps running, such as managers that watch for their boss room.
+                foreach (var b in FindObjectsByType<Behaviour>(FindObjectsSortMode.None))
                 {
-                    if (!m.Plugin || !m.Plugin.enabled) continue;
-                    m.Plugin.enabled = false;
-                    paused.Add(m.Plugin);
+                    if (!b.enabled || !code.Contains(b.GetType().Assembly)) continue;
+                    b.enabled = false;
+                    paused.Add(b);
                 }
-                Logger.LogInfo($"Switched off for this trial: {string.Join(", ", stopped.Select(m => m.Label).ToArray())} ({suspended.Count} patches)");
+                foreach (var (field, handler) in SceneHandlers(code).ToArray())
+                {
+                    field.SetValue(null, Delegate.Remove((Delegate)field.GetValue(null), handler));
+                    unhooked.Add((field, handler));
+                }
+                Logger.LogInfo($"Switched off for this trial: {string.Join(", ", stopped.Select(m => m.Label).ToArray())} " +
+                    $"({suspended.Count} patches, {paused.Count} components, {unhooked.Count} scene handlers)");
             }
             foreach (var m in ModsAt(i).Where(m => m.CopyPath != null && ModOn(target, m)))
             {
@@ -274,9 +306,12 @@ namespace BellheartArena
             awake.Clear();
             if (plugins)
             {
-                foreach (var plugin in paused)
-                    if (plugin) plugin.enabled = true;
+                foreach (var b in paused)
+                    if (b) b.enabled = true;
                 paused.Clear();
+                foreach (var (field, handler) in unhooked)
+                    field.SetValue(null, Delegate.Combine((Delegate)field.GetValue(null), handler));
+                unhooked.Clear();
             }
             if (suspended.Count == 0) return;
             Restore(suspended);
@@ -308,8 +343,23 @@ namespace BellheartArena
             }
         }
 
+        // SceneManager's events, whose handlers let a mod act on every scene change without a patch or a component.
+        static readonly FieldInfo[] SceneEvents = new[] { "sceneLoaded", "sceneUnloaded", "activeSceneChanged" }
+            .Select(n => typeof(SceneManager).GetField(n, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public))
+            .Where(f => f != null && typeof(Delegate).IsAssignableFrom(f.FieldType)).ToArray();
+
+        static IEnumerable<(FieldInfo, Delegate)> SceneHandlers(HashSet<Assembly> code)
+        {
+            foreach (var field in SceneEvents)
+                if (field.GetValue(null) is Delegate all)
+                    foreach (var d in all.GetInvocationList())
+                        if (d.Method.DeclaringType != null && code.Contains(d.Method.DeclaringType.Assembly))
+                            yield return (field, d);
+        }
+
         static bool HasUpdate(Type type)
         {
+            if (!typeof(MonoBehaviour).IsAssignableFrom(type)) return false;
             const BindingFlags own = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
             for (; type != null && type != typeof(BaseUnityPlugin); type = type.BaseType)
                 if (type.GetMethod("Update", own) != null || type.GetMethod("LateUpdate", own) != null || type.GetMethod("FixedUpdate", own) != null)

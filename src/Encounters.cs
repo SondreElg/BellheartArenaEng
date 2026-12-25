@@ -257,6 +257,20 @@ namespace BellheartArena
             }
         }
 
+        // Bosses that mods copy from another room can keep that room's ConstrainPosition, which would pull them out of this one.
+        // Limits that exclude where the boss stands before their first clamp can't belong to this room.
+        static bool ForeignLimits(ConstrainPosition __instance)
+        {
+            if (!self || self.phase is not (Phase.Entering or Phase.Fighting) || self.duel?.Tag != "Mod" ||
+                !__instance.name.StartsWith(self.duel.Target)) return true;
+            var p = __instance.localSpace ? __instance.transform.localPosition : __instance.transform.position;
+            if ((!__instance.constrainX || (p.x >= __instance.xMin && p.x <= __instance.xMax)) &&
+                (!__instance.constrainY || (p.y >= __instance.yMin && p.y <= __instance.yMax))) return true;
+            __instance.enabled = false;
+            self.Logger.LogInfo($"Lifted another room's position limits from {__instance.name}");
+            return false;
+        }
+
         static void Died(HealthManager __instance, bool __runOriginal)
         {
             // Hosted variants are won when their mod starts its victory sequence (see HostVictory).

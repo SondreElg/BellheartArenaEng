@@ -165,7 +165,8 @@ namespace BellheartArena
             result = null;
             hits = 0;
             SuspendMods(target);
-            Travel(Phase.Entering, target.Room);
+            if (target.Host?.Enter != null) EnterHost();
+            else Travel(Phase.Entering, target.Room);
         }
 
         void Travel(Phase next, string room)
@@ -412,13 +413,55 @@ namespace BellheartArena
             return false;
         }
 
+        // Harmony rebuilds a method from all of its patches, so one patch written for an older game version makes every later
+        // patch on that method fail. Such a patch never runs anyway; it's removed so the method can be patched again.
+        internal static void Patch(Harmony h, MethodBase method, HarmonyMethod prefix = null, HarmonyMethod postfix = null)
+        {
+            try { h.Patch(method, prefix, postfix); }
+            catch (Exception) when (Mend(method))
+            {
+                h.Patch(method, prefix, postfix);
+                var info = Harmony.GetPatchInfo(method);
+                self.Logger.LogInfo($"Patches on {method.DeclaringType?.Name}.{method.Name} after the repair: " + string.Join(", ",
+                    info.Prefixes.Concat(info.Postfixes).Concat(info.Finalizers)
+                        .Select(p => p.PatchMethod.DeclaringType?.Assembly.GetName().Name).Distinct().ToArray()));
+            }
+        }
+
+        static bool Mend(MethodBase method)
+        {
+            var info = Harmony.GetPatchInfo(method);
+            if (info == null) return false;
+            var names = new System.Collections.Generic.HashSet<string>(method.GetParameters().Select(p => p.Name));
+            bool Fits(Patch patch) => patch.PatchMethod.GetParameters().All(p =>
+            {
+                var renamed = p.GetCustomAttributes(true).FirstOrDefault(a => a.GetType().Name == "HarmonyArgument");
+                if (renamed != null)
+                {
+                    // An argument picked by its index, or by another name.
+                    var name = renamed.GetType().GetProperty("OriginalName")?.GetValue(renamed) as string;
+                    return name == null || name.StartsWith("__") || names.Contains(name);
+                }
+                return p.Name.StartsWith("__") || names.Contains(p.Name);
+            });
+            var broken = info.Prefixes.Concat(info.Postfixes).Concat(info.Finalizers).Where(p => !Fits(p)).ToArray();
+            foreach (var patch in broken)
+            {
+                new Harmony(patch.owner).Unpatch(method, patch.PatchMethod);
+                self.Logger.LogWarning($"Removed a broken patch on {method.DeclaringType?.Name}.{method.Name} from " +
+                    $"{patch.PatchMethod.DeclaringType?.Assembly.GetName().Name} ({patch.owner}): its parameters don't match this game version. " +
+                    "That mod may need an update.");
+            }
+            return broken.Length > 0;
+        }
+
         static void InstallGuards(Harmony h)
         {
             void Pre(Type type, string method, string hook)
             {
                 var methods = AccessTools.GetDeclaredMethods(type).Where(m => m.Name == method).ToArray();
                 if (methods.Length == 0) throw new MissingMethodException(type.Name, method);
-                foreach (var m in methods) h.Patch(m, prefix: new HarmonyMethod(typeof(Arena), hook));
+                foreach (var m in methods) Patch(h, m, prefix: new HarmonyMethod(typeof(Arena), hook));
             }
             foreach (string n in new[] { "SaveGame", "SaveGameWithAutoSave", "SaveGameData", "CreateRestorePoint" })
                 Pre(typeof(GameManager), n, nameof(SaveGate));
@@ -432,18 +475,19 @@ namespace BellheartArena
             Pre(typeof(GameManager), "IncreaseGameTimer", nameof(HallClosed));
             Pre(typeof(BattleScene), "Awake", nameof(BossWave));
             Pre(typeof(BattleScene), "StartBattle", nameof(QueenIntro));
+            Pre(typeof(ConstrainPosition), "LateUpdate", nameof(ForeignLimits));
             Pre(typeof(SceneAdditiveLoadConditional), "TryTestLoad", nameof(ChooseGreymoor));
             Pre(typeof(GameManager), "BeginSceneTransition", nameof(TransitionGate));
-            h.Patch(AccessTools.Method(typeof(PlayerData), "TakeHealth"),
+            Patch(h, AccessTools.Method(typeof(PlayerData), "TakeHealth"),
                 prefix: new HarmonyMethod(typeof(Arena), nameof(Damage)),
                 postfix: new HarmonyMethod(typeof(Arena), nameof(DamageDone)));
             Pre(typeof(HeroController), "Die", nameof(PreventDeath));
             var die = AccessTools.GetDeclaredMethods(typeof(HealthManager)).Where(m => m.Name == "Die").OrderByDescending(m => m.GetParameters().Length).First();
-            h.Patch(die, postfix: new HarmonyMethod(typeof(Arena), nameof(Died)));
+            Patch(h, die, postfix: new HarmonyMethod(typeof(Arena), nameof(Died)));
             // Send-event actions are how finale FSMs pass on the boss's death; other mods may skip them to add a phase.
             foreach (var action in new[] { typeof(HutongGames.PlayMaker.Actions.SendEventByName), typeof(HutongGames.PlayMaker.Actions.SendEvent) })
-                h.Patch(AccessTools.DeclaredMethod(action, "OnEnter"), postfix: new HarmonyMethod(typeof(Arena), nameof(DeathAction)));
-            h.Patch(AccessTools.Method(typeof(EnemyDeathEffects), "EmitCorpse"),
+                Patch(h, AccessTools.DeclaredMethod(action, "OnEnter"), postfix: new HarmonyMethod(typeof(Arena), nameof(DeathAction)));
+            Patch(h, AccessTools.Method(typeof(EnemyDeathEffects), "EmitCorpse"),
                 postfix: new HarmonyMethod(typeof(Arena), nameof(DeathActor)));
         }
     }
