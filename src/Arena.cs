@@ -194,7 +194,8 @@ namespace BellheartArena
             if (phase == Phase.Returning)
             {
                 GM.QueuedBlueHealth = 0;
-                Hero.ClearEffectsInstant();
+                Hero.ClearEffectsInstant();                // A Druid's Eye chunk pending from the fight would otherwise trail the restored town Silk; RestoreEffects brings back the town hit counters.
+                Hero.ClearSpoolMossChunks();
                 Restore();
             }
             else
@@ -225,8 +226,9 @@ namespace BellheartArena
         {
             var p = GM.playerData;
             p.health = p.CurrentMaxHealth;
-            p.silk = p.CurrentSilkMax;
-            p.silkParts = 0;
+            // Vanilla AddSilk clamps to the cap, clears Silk parts, and drops Druid's Eye chunks once the spool is full (even for 0).
+            Hero.SuppressRefillSound(2);
+            Hero.AddSilk(p.CurrentSilkMax - p.silk, false);
         }
 
         void Restore()
